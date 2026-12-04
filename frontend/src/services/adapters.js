@@ -35,9 +35,20 @@ function normalizeSeverity(value, fallback = 'LOW') {
   return VALID_SEVERITIES.has(upper) ? upper : fallback
 }
 
+// The backend emits UTC datetimes, but many have no offset ("2026-11-21T03:02:00").
+// new Date() reads those as the viewer's LOCAL time, which shifts every displayed
+// time by the viewer's UTC offset. Treat offset-less datetimes as UTC explicitly.
+const DATETIME_NO_OFFSET = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
+function parseApiDate(value) {
+  if (value == null || value === '') return new Date(NaN)
+  if (value instanceof Date || typeof value === 'number') return new Date(value)
+  const raw = String(value).trim()
+  return new Date(DATETIME_NO_OFFSET.test(raw) ? `${raw.replace(' ', 'T')}Z` : raw)
+}
+
 function toIsoTimestamp(value) {
-  if (value == null || value === '') return '1970-01-01T00:00:00.000Z'
-  const parsed = new Date(value)
+  const parsed = parseApiDate(value)
   return Number.isNaN(parsed.getTime()) ? '1970-01-01T00:00:00.000Z' : parsed.toISOString()
 }
 
@@ -57,7 +68,7 @@ function formatLastBackup(value) {
   if (value == null || value === '') return null
   const raw = String(value).trim()
   if (!/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw
-  const parsed = new Date(raw)
+  const parsed = parseApiDate(raw)
   if (Number.isNaN(parsed.getTime())) return raw
   const day = parsed.toLocaleDateString('en-US', {
     month: 'short',
@@ -310,7 +321,7 @@ export function adaptTraffic(raw) {
     runningCost = round(runningCost + cost, 2)
 
     const ts = point?.timestamp
-    const parsedTs = ts != null ? new Date(ts) : null
+    const parsedTs = ts != null ? parseApiDate(ts) : null
     const time =
       parsedTs && !Number.isNaN(parsedTs.getTime())
         ? parsedTs.toISOString().slice(11, 16)

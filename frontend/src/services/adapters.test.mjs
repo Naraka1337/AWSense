@@ -372,3 +372,27 @@ test('adaptRecommendations and adaptRecommendationAction map confidence strings 
 
   assert.deepEqual(adaptRecommendations(null), [])
 })
+
+test('offset-less backend datetimes are treated as UTC, independent of the viewer timezone', () => {
+  const [naive, zulu, offset, spaced] = adaptAlerts({
+    alerts: [
+      { alert_id: 'a', created_at: '2026-11-21T03:02:00' },
+      { alert_id: 'b', created_at: '2026-11-21T03:02:00Z' },
+      { alert_id: 'c', created_at: '2026-11-21T05:02:00+02:00' },
+      { alert_id: 'd', created_at: '2026-11-21 03:02:00.123456' },
+    ],
+  })
+  assert.equal(naive.timestamp, '2026-11-21T03:02:00.000Z')
+  assert.equal(zulu.timestamp, '2026-11-21T03:02:00.000Z')
+  assert.equal(offset.timestamp, '2026-11-21T03:02:00.000Z')
+  assert.equal(spaced.timestamp.slice(0, 19), '2026-11-21T03:02:00')
+})
+
+test('offset-less last_backup_at is shown in UTC, and bad alert timestamps fall back to the epoch sentinel', () => {
+  const [res] = adaptResources({
+    resources: [{ resource_id: 'i-1', resource_type: 'ec2', last_backup_at: '2026-11-21T03:00:00' }],
+  })
+  assert.match(res.lastBackup, /03:00 UTC$/)
+  const [bad] = adaptAlerts({ alerts: [{ alert_id: 'x', created_at: 'not-a-date' }] })
+  assert.equal(bad.timestamp, '1970-01-01T00:00:00.000Z')
+})

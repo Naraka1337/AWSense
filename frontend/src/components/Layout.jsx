@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LayoutDashboard, Server, ShieldAlert, Activity, Lightbulb, RefreshCw, Zap } from 'lucide-react'
 import SimulatePanel from './SimulatePanel.jsx'
+import { USE_MOCK } from '../services/api.js'
 
 const nav = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
@@ -19,7 +20,7 @@ const link = ({ isActive }) =>
 export default function Layout() {
   const { pathname } = useLocation()
   const title = (nav.find((n) => n.to === pathname) || nav[0]).label
-  const usingMock = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
+  const usingMock = USE_MOCK
 
   const [refreshKey, setRefreshKey] = useState(0)
   const [simulateOpen, setSimulateOpen] = useState(false)

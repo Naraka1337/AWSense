@@ -9,8 +9,9 @@ import {
 } from './adapters.js'
 
 // Flip VITE_USE_MOCK=false in .env to call the FastAPI backend
-const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+const BASE = API_BASE
 
 const local = (value, ms = 250) =>
   new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), ms))
@@ -43,6 +44,16 @@ export const actOnRecommendation = (id, action) =>
         method: 'POST',
         body: JSON.stringify({ action }),
       }).then(adaptRecommendationAction)
+
+// scenario: 'iam_breach' | 'bot_traffic' | 'resource_waste'
+// Live mode only: offline sample mode renders local previews inside SimulatePanel.
+// Returns the raw response body; SimulatePanel parses it for display.
+export const runSimulation = (scenario, { signal } = {}) =>
+  http('/simulate', {
+    method: 'POST',
+    body: JSON.stringify({ scenario }),
+    signal,
+  })
 
 // status: 'open' | 'investigating' | 'resolved' | 'dismissed'
 export const updateAlertStatus = (id, status) =>

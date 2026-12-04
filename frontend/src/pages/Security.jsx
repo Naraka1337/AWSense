@@ -87,7 +87,7 @@ function AlertWorkbench({ initial }) {
               </div>
               <p className="mt-2 text-sm font-medium leading-snug">{x.title}</p>
               <p className="mt-1 text-xs text-muted">
-                {x.id} · {x.status} · {new Date(x.timestamp).toISOString().slice(11, 16)} UTC
+                {x.id} · {x.status}{x.timestamp.startsWith('1970-') ? '' : ` · ${x.timestamp.slice(11, 16)} UTC`}
               </p>
             </button>
           </li>

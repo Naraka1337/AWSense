@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { SeverityBadge, SEVERITY_TEXT, levelFor } from './ui.jsx'
-
-const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
+import { API_BASE, USE_MOCK, runSimulation } from '../services/api.js'
 
 const SCENARIOS = [
   {
@@ -279,18 +277,7 @@ export default function SimulatePanel({ open, onClose, onSimulated }) {
     abortRef.current = controller
 
     try {
-      const res = await fetch(`${BASE}/simulate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scenario }),
-        signal: controller.signal,
-      })
-
-      if (!res.ok) {
-        throw new Error(`Simulation request failed (${res.status})`)
-      }
-
-      const body = await res.json()
+      const body = await runSimulation(scenario, { signal: controller.signal })
       const parsed = parseSimulationResponse(body)
       setResult(parsed)
       onSimulated?.()
@@ -389,7 +376,7 @@ export default function SimulatePanel({ open, onClose, onSimulated }) {
                 <p className="font-medium text-crit">Simulation failed</p>
                 <p className="mt-1 text-muted">{error.message || String(error)}</p>
                 <p className="mt-2 text-xs text-muted">
-                  Check that the backend is running at {BASE} and exposes POST /simulate.
+                  Check that the backend is running at {API_BASE} and exposes POST /simulate.
                 </p>
               </div>
             )}
