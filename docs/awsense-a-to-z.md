@@ -291,7 +291,7 @@ npm run dev
 
 ### Verified Automated Checks
 *(Re-measured during the finalization pass on `chore/finalize`, 2026-12-04, Python 3.12.3 / Node 24, fastapi 0.115.14 — see §9 item 5 for why the version matters.)*
-- **Backend (`92 passed` across 12 files):**
+- **Backend (`92 passed` across 13 files):**
   `backend\.venv\Scripts\python.exe -m pytest backend\tests -v`
   *(Note: In restricted sandboxed terminals that block loopback sockets, `TestClient` suites `test_api_routes.py` and `test_auditor_and_simulate.py` must be run in a regular terminal.)*
 - **Frontend Adapters (`11 / 11 passed`):** `npm test` in `frontend/` (runs `node --test src/services/adapters.test.mjs`)

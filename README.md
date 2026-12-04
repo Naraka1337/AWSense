@@ -58,13 +58,16 @@ AWSense/
 │   ├── app/
 │   │   ├── api/                  # FastAPI routers
 │   │   │   ├── alerts.py         # /api/v1/alerts & /api/v1/alerts/{id}/status endpoints
+│   │   │   ├── meta.py           # /api/v1/meta data-source, account & regions endpoint
 │   │   │   ├── overview.py       # /api/v1/overview KPIs & historical trends
 │   │   │   ├── recommendations.py# /api/v1/recommendations & action approval
 │   │   │   ├── resources.py      # /api/v1/resources & inventory filtering
 │   │   │   ├── simulate.py       # /api/v1/simulate persistent scenario engine
 │   │   │   └── traffic.py        # /api/v1/traffic analytics & endpoint patterns
 │   │   ├── core/
-│   │   │   └── database.py       # SQLAlchemy engine, session factory, pragmas
+│   │   │   ├── database.py       # SQLAlchemy engine, session factory, pragmas
+│   │   │   ├── data_source.py    # DATA_SOURCE (mock|aws) source of truth
+│   │   │   └── datetimes.py      # UTC 'Z' serialization for API datetimes
 │   │   ├── models/
 │   │   │   └── entities.py       # ORM entities (CloudResource, TelemetryMetric, etc.)
 │   │   ├── services/
@@ -76,9 +79,10 @@ AWSense/
 │   │   │   ├── mock_generator.py # Deterministic synthetic AWS telemetry fixtures
 │   │   │   ├── repository.py     # Database CRUD and idempotent seeder
 │   │   │   ├── risk_scorer.py    # 5-factor composite mathematical scoring formula
+│   │   │   ├── provider_cache.py # In-process TTL cache for live (billed) provider calls
 │   │   │   └── telemetry_provider.py # Provider abstraction (Mock & Boto3 collectors)
 │   │   └── main.py               # FastAPI application startup, CORS, and routers
-│   ├── tests/                    # Pytest unit, API & smoke suites (73 tests, 10 modules)
+│   ├── tests/                    # Pytest unit, API & smoke suites (92 tests, 13 modules)
 │   ├── requirements.txt          # Python dependencies
 │   ├── pytest.ini                # Pytest configuration
 │   └── .env.example              # Backend environment template
@@ -201,7 +205,7 @@ python -c "from app.core import database; from app.services.repository import se
 ```
 
 #### Step 5: Run the Backend Test Suite & ML Benchmark
-Verify that all 73 unit and integration tests pass:
+Verify that all 92 unit and integration tests pass (with `fastapi` 0.115.x — the newest in-range 0.165.x breaks `TestClient` tests in fastapi's telemetry layer; see `docs/system-analysis-and-design.md` §10):
 ```bash
 pytest -v
 # or, from the repository root:
@@ -226,7 +230,7 @@ The server creates the tables and seeds the data on startup. Use `--host 0.0.0.0
 
 | Method | Endpoint |
 | :--- | :--- |
-| GET | `/api/v1/overview`, `/api/v1/resources`, `/api/v1/alerts`, `/api/v1/traffic`, `/api/v1/recommendations` |
+| GET | `/api/v1/overview`, `/api/v1/resources`, `/api/v1/alerts`, `/api/v1/traffic`, `/api/v1/recommendations`, `/api/v1/meta` |
 | POST | `/api/v1/alerts/{id}/status` (body `{"status": "open\|investigating\|resolved\|dismissed"}`) |
 | POST | `/api/v1/recommendations/{id}/action` (body `{"action": "pending\|approved\|dismissed"}`) |
 | POST | `/api/v1/simulate` (body `{"scenario": "iam_breach\|bot_traffic\|resource_waste"}`) |
@@ -297,7 +301,7 @@ Generates production assets in `frontend/dist/`.
   - **IAM Breach:** Unfamiliar region login, unauthorized EC2 instances launched, security group opened to `0.0.0.0/0`.
   - **Bot Traffic:** 96x HTTP request flood on `/api/products` driving CPU utilization past 85%.
   - **Resource Waste:** Idle worker instances averaging 7% CPU, unattached EBS storage, cold logs in S3.
-  - Scores differ by mode: mock mode shows fixed sample previews (`94 critical` / `78 high` / `41 medium`); live mode computes the 5-factor `score_risk()` score from mock telemetry (`68 high` / `51 medium` / `54 medium`).
+  - Scores: offline previews are aligned with the live backend values measured on 2026-12-04 (`68 high` / `51 medium` / `54 medium`); live mode computes the 5-factor `score_risk()` score from the telemetry on each run, so the two can drift if scoring inputs change.
 - Click **"Run simulation"**:
   - In mock mode (`VITE_USE_MOCK=true`): Renders instant local preview.
   - In live mode (`VITE_USE_MOCK=false`): Dispatches `POST /api/v1/simulate` to the FastAPI backend, which evaluates the scenario via `score_risk()`, enriches the explanation via `explain_incident()`, persists the simulated resource, alert (`signal_breakdown` + `correlated_event_ids`), and idempotent `sim_*` recommendations to the database, and triggers an automatic dashboard refresh.
@@ -314,8 +318,8 @@ Generates production assets in `frontend/dist/`.
 
 | Test Command | Scope | Target | Result |
 | :--- | :--- | :--- | :---: |
-| `pytest backend/tests -v` | Backend Unit & Integration Tests (10 modules) | Database, ORM, ML, ML Eval, Boto3 Stubber, Correlator, Auditor, API, Simulate, Repository, Smoke | **73 / 73 PASSED** |
-| `node --test frontend/src/services/adapters.test.mjs` | Frontend Adapter Tests | Overview, Resources, Alerts, Traffic, Recommendations schema mappers | **6 / 6 PASSED** |
+| `pytest backend/tests -v` | Backend Unit & Integration Tests (13 modules) | Database, ORM, ML, ML Eval, Boto3 Stubber, Correlator, Auditor, API, Simulate, Repository, Smoke, Live Mode, Provider Cache, Datetime Serialization | **92 / 92 PASSED** |
+| `npm test` (in `frontend/`) | Frontend Adapter Tests | Overview, Resources, Alerts, Traffic, Recommendations, Meta schema mappers, API error formatting | **11 / 11 PASSED** |
 | `npm run build --prefix frontend` | Production Bundle Compilation | Vite React compilation, PostCSS, Tailwind CSS | **PASSED (0 errors)** |
 
 ---

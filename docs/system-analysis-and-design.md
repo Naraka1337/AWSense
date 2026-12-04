@@ -459,7 +459,7 @@ Re-measured from scratch on Linux (Python 3.12.3, Node 24.22.1, fastapi 0.115.14
 | ML benchmark | `python -m app.services.ml_eval` | precision/recall/F1 1.0, FPR 0.0, confusion `[[119, 0], [0, 25]]`, separation 0.625502, total inference 20.56 ms (synthetic data; single batch run) |
 | Real-AWS validation (task A) | — | **Not run:** no AWS credentials were configured in the verification environment, so no live account was contacted. Collectors remain Stubber-verified only (§10 item 1). |
 
-Test modules now also include `test_boto3_provider`, `test_ml_eval`, `test_live_mode`, `test_provider_cache`, and `test_datetime_serialization` (12 modules).
+Test modules now also include `test_boto3_provider`, `test_ml_eval`, `test_live_mode`, `test_provider_cache`, and `test_datetime_serialization` (13 modules in total).
 
 
 ### Day 5/6 Explainer and ML Benchmark Verification
