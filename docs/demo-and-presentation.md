@@ -34,7 +34,7 @@ npm.cmd run dev --prefix frontend -- --port 5173
 ```
 
 Open **`http://localhost:5173/`** in Chrome and confirm:
-- Top bar shows **`Live data`** pill and **`us-east-1 and ap-southeast-1`**.
+- Top bar shows the **`Live API · sample data`** pill (backend on `DATA_SOURCE=mock`) or **`Live AWS data`** (backend on `DATA_SOURCE=aws`), with the regions of the stored resources. With a real account it also shows the real account ID.
 - Open **`http://localhost:8000/docs`** in a second tab if evaluators want to inspect the OpenAPI Swagger schema.
 
 ---

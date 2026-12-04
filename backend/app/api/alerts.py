@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.data_source import is_live_data_source
 from app.core.database import get_db
 from app.models.entities import (
     AlertSeverity,
@@ -442,7 +443,8 @@ def get_alerts(
                 for db_alert in db_alerts
             ]
 
-    if not items:
+    # Live AWS mode must never present built-in sample alerts as the account's data.
+    if not items and not is_live_data_source():
         items = [alert.model_copy(deep=True) for alert in _SAMPLE_ALERTS]
 
     filtered = [

@@ -9,6 +9,14 @@
         "status": "healthy"
       }
     },
+    "GET /api/v1/meta": {
+      "description": "Which data source is active, the AWS account ID of the credentials in use (live mode only; null for sample data) and the distinct regions of stored resources. Never invents an account: account_id is null unless the AWS STS lookup succeeded.",
+      "response": {
+        "data_source": "aws",
+        "account_id": "123456789012",
+        "regions": ["eu-west-1", "us-east-1"]
+      }
+    },
     "GET /api/v1/overview": {
       "description": "Dashboard summary KPIs computed from DB state, shared alert scoring, and telemetry cost/metric history.",
       "response": {

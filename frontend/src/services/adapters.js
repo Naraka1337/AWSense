@@ -407,3 +407,33 @@ export function adaptRecommendationAction(raw) {
   }
   return result
 }
+
+// GET /meta -> { data_source: 'mock'|'aws', account_id: string|null, regions: string[] }
+export function adaptMeta(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {}
+  return {
+    dataSource: r.data_source === 'aws' ? 'aws' : 'mock',
+    accountId: r.account_id ? String(r.account_id) : null,
+    regions: Array.isArray(r.regions) ? r.regions.map(String) : [],
+  }
+}
+
+const joinNatural = (items) =>
+  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+
+// 123456789012 -> 1234-5678-9012 (the grouping the AWS console uses)
+export const formatAccountId = (id) =>
+  /^\d{12}$/.test(String(id)) ? String(id).replace(/(\d{4})(?=\d)/g, '$1-') : String(id)
+
+// Header wording. Never shows an account unless the backend reported a real one.
+export function describeSource(meta, { useMock = false, failed = false } = {}) {
+  const regions = meta?.regions?.length ? joinNatural(meta.regions) : 'no regions yet'
+  if (useMock) return { badge: 'Sample data', caption: `Sample account \u00b7 ${regions}` }
+  if (failed && !meta) return { badge: 'Live API', caption: 'Account info unavailable' }
+  if (!meta) return { badge: 'Live API', caption: 'Checking data source\u2026' }
+  if (meta.dataSource === 'aws') {
+    const account = meta.accountId ? `Account ${formatAccountId(meta.accountId)}` : 'Account unavailable'
+    return { badge: 'Live AWS data', caption: `${account} \u00b7 ${regions}` }
+  }
+  return { badge: 'Live API \u00b7 sample data', caption: `Sample account \u00b7 ${regions}` }
+}

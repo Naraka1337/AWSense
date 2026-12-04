@@ -3,11 +3,14 @@ import assert from 'node:assert/strict'
 
 import {
   adaptAlerts,
+  adaptMeta,
   adaptOverview,
   adaptRecommendationAction,
   adaptRecommendations,
   adaptResources,
   adaptTraffic,
+  describeSource,
+  formatAccountId,
 } from './adapters.js'
 
 test('adaptOverview maps KPIs, 4-key activeAlerts, and median expected trend', () => {
@@ -395,4 +398,44 @@ test('offset-less last_backup_at is shown in UTC, and bad alert timestamps fall 
   assert.match(res.lastBackup, /03:00 UTC$/)
   const [bad] = adaptAlerts({ alerts: [{ alert_id: 'x', created_at: 'not-a-date' }] })
   assert.equal(bad.timestamp, '1970-01-01T00:00:00.000Z')
+})
+
+test('adaptMeta normalises the /meta payload and tolerates bad input', () => {
+  assert.deepEqual(adaptMeta({ data_source: 'aws', account_id: '123456789012', regions: ['eu-west-1'] }), {
+    dataSource: 'aws',
+    accountId: '123456789012',
+    regions: ['eu-west-1'],
+  })
+  assert.deepEqual(adaptMeta({ data_source: 'mock', account_id: null, regions: [] }), {
+    dataSource: 'mock',
+    accountId: null,
+    regions: [],
+  })
+  for (const bad of [null, undefined, {}, 'x', 5]) {
+    assert.deepEqual(adaptMeta(bad), { dataSource: 'mock', accountId: null, regions: [] })
+  }
+})
+
+test('header wording only shows an account when the backend reported a real one', () => {
+  assert.equal(formatAccountId('123456789012'), '1234-5678-9012')
+  assert.equal(formatAccountId('not-an-id'), 'not-an-id')
+
+  const aws = { dataSource: 'aws', accountId: '123456789012', regions: ['us-east-1', 'eu-west-1', 'ap-south-1'] }
+  assert.deepEqual(describeSource(aws), {
+    badge: 'Live AWS data',
+    caption: 'Account 1234-5678-9012 \u00b7 us-east-1, eu-west-1 and ap-south-1',
+  })
+  // credentials worked for data but the account lookup failed: say so, never invent an id
+  assert.match(describeSource({ ...aws, accountId: null }).caption, /^Account unavailable/)
+  // empty real account
+  assert.match(describeSource({ ...aws, regions: [] }).caption, /no regions yet$/)
+  // live API but backend runs sample data: must not look like a real account
+  const sample = describeSource({ dataSource: 'mock', accountId: null, regions: ['us-east-1'] })
+  assert.equal(sample.badge, 'Live API \u00b7 sample data')
+  assert.match(sample.caption, /^Sample account/)
+  // offline mode, loading, and failure states
+  assert.equal(describeSource(null, { useMock: true }).badge, 'Sample data')
+  assert.equal(describeSource(null).caption, 'Checking data source\u2026')
+  assert.equal(describeSource(null, { failed: true }).caption, 'Account info unavailable')
+  assert.equal(describeSource(aws, { failed: true }).badge, 'Live AWS data') // keeps last good meta
 })

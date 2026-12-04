@@ -12,6 +12,7 @@ from statistics import median
 from typing import Any
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 logger = logging.getLogger(__name__)
@@ -171,6 +172,18 @@ class Boto3TelemetryProvider(TelemetryProvider):
                     region_name=self.region_name,
                 )
         return self._clients[service_name]
+
+    def get_account_id(self) -> str | None:
+        """Return the 12-digit AWS account ID these credentials belong to, or None on failure."""
+        try:
+            sts = self.get_session().client(
+                "sts",
+                config=Config(connect_timeout=5, read_timeout=10, retries={"max_attempts": 1}),
+            )
+            return str(sts.get_caller_identity()["Account"])
+        except (ClientError, BotoCoreError, KeyError) as exc:
+            logger.warning("STS caller identity lookup failed: %s", exc)
+            return None
 
     def _now(self) -> datetime:
         dt = self._clock()

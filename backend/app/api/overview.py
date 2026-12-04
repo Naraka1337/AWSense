@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.alerts import score_alerts
+from app.core.data_source import is_live_data_source
 from app.core.database import get_db
 from app.models.entities import (
     AlertSeverity,
@@ -175,7 +176,9 @@ def _build_trend_series(db: Session) -> list[CostUsagePoint]:
             )
         )
 
-    return trend or _SAMPLE_COST_USAGE_TREND
+    if trend or is_live_data_source():
+        return trend
+    return _SAMPLE_COST_USAGE_TREND
 
 
 @router.get("/overview", response_model=OverviewResponse)
@@ -266,7 +269,7 @@ def get_overview(
         2,
     )
 
-    if monthly_spend <= 0:
+    if monthly_spend <= 0 and not is_live_data_source():
         monthly_spend = _SAMPLE_MONTHLY_SPEND
 
     unprotected_resources = sum(

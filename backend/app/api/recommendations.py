@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.core.data_source import is_live_data_source
 from app.core.database import get_db
 from app.models.entities import (
     Recommendation,
@@ -185,9 +186,10 @@ def get_recommendations(
 ) -> RecommendationsResponse:
     """List sample and database recommendations with optional filters."""
 
+    # Live AWS mode must not mix built-in sample recommendations into real ones.
     recommendations_by_id = {
         item.recommendation_id: item.model_copy(deep=True)
-        for item in _RECOMMENDATIONS_STORE.values()
+        for item in (() if is_live_data_source() else _RECOMMENDATIONS_STORE.values())
     }
 
     # Depends is not resolved when the function is called directly.
@@ -266,7 +268,9 @@ def act_on_recommendation(
 
     else:
         # Preserve support for the original in-memory seed recommendations.
-        existing = _RECOMMENDATIONS_STORE.get(recommendation_id)
+        existing = (
+            None if is_live_data_source() else _RECOMMENDATIONS_STORE.get(recommendation_id)
+        )
 
         if existing is None:
             raise HTTPException(

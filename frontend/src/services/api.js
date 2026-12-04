@@ -1,6 +1,7 @@
 import * as mock from '../mock'
 import {
   adaptAlerts,
+  adaptMeta,
   adaptOverview,
   adaptRecommendationAction,
   adaptRecommendations,
@@ -25,6 +26,9 @@ async function http(path, options = {}) {
   return res.json()
 }
 
+// Which data source/account/regions the dashboard is showing.
+export const getMeta = () =>
+  USE_MOCK ? local(mock.meta) : http('/meta').then(adaptMeta)
 export const getOverview = () =>
   USE_MOCK ? local(mock.overview) : http('/overview').then(adaptOverview)
 export const getResources = () =>

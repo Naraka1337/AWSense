@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.alerts import router as alerts_router
+from app.api.meta import router as meta_router
 from app.api.overview import router as overview_router
 from app.api.recommendations import router as recommendations_router
 from app.api.resources import router as resources_router
@@ -53,6 +54,7 @@ app.add_middleware(
 )
 
 app.include_router(overview_router)
+app.include_router(meta_router)
 app.include_router(resources_router)
 app.include_router(alerts_router)
 app.include_router(traffic_router)

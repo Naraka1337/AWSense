@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { LayoutDashboard, Server, ShieldAlert, Activity, Lightbulb, RefreshCw, Zap } from 'lucide-react'
 import SimulatePanel from './SimulatePanel.jsx'
-import { USE_MOCK } from '../services/api.js'
+import { USE_MOCK, getMeta } from '../services/api.js'
+import { describeSource } from '../services/adapters.js'
 
 const nav = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
@@ -23,6 +24,22 @@ export default function Layout() {
   const usingMock = USE_MOCK
 
   const [refreshKey, setRefreshKey] = useState(0)
+  const [meta, setMeta] = useState(null)
+  const [metaFailed, setMetaFailed] = useState(false)
+
+  // Keep the last good meta while refreshing so the header never flickers back to 'Checking'.
+  useEffect(() => {
+    let alive = true
+    setMetaFailed(false)
+    getMeta()
+      .then((m) => alive && setMeta(m))
+      .catch(() => alive && setMetaFailed(true))
+    return () => {
+      alive = false
+    }
+  }, [refreshKey])
+
+  const source = describeSource(meta, { useMock: usingMock, failed: metaFailed })
   const [simulateOpen, setSimulateOpen] = useState(false)
 
   return (
@@ -43,12 +60,12 @@ export default function Layout() {
           <div>
             <p className="text-base font-semibold">{title}</p>
             <p className="text-xs text-muted">
-              Account 4821-0093-1175 · {usingMock ? 'us-east-1 and eu-west-1' : 'us-east-1 and ap-southeast-1'}
+              {source.caption}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-full bg-raised px-3 py-1 text-xs text-muted">
-              {usingMock ? 'Sample data' : 'Live data'}
+              {source.badge}
             </span>
             <button
               type="button"
