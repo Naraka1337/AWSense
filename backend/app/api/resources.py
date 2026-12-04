@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
@@ -10,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.datetimes import UtcDateTime
 from app.models.entities import BackupStatus, ResourceType
 from app.services.repository import list_resources
 
@@ -26,7 +26,7 @@ class ResourceItem(BaseModel):
     status: str
     utilization_pct: float = Field(ge=0.0, le=100.0)
     backup_status: BackupStatus
-    last_backup_at: datetime | None = None
+    last_backup_at: UtcDateTime | None = None
     monthly_cost_usd: float = Field(ge=0.0)
     metadata: dict[str, Any] = Field(default_factory=dict)
 

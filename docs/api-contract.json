@@ -2,6 +2,7 @@
   "description": "Live REST API Contract for AWSense (/api/v1)",
   "version": "1.0.0",
   "baseUrl": "http://localhost:8000",
+  "datetimeFormat": "All datetime fields (created_at, updated_at, last_backup_at, timestamp) are serialized as ISO-8601 UTC with a 'Z' suffix, e.g. 2026-11-21T02:50:00Z. Naive database values are treated as UTC.",
   "endpoints": {
     "GET /api/v1/health": {
       "description": "Service liveness check.",

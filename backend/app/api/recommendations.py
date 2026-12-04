@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.data_source import is_live_data_source
 from app.core.database import get_db
+from app.core.datetimes import UtcDateTime
 from app.models.entities import (
     Recommendation,
     RecommendationCategory,
@@ -36,8 +37,8 @@ class RecommendationItem(BaseModel):
     estimated_monthly_savings_usd: float = Field(ge=0.0)
     confidence: str
     state: RecommendationState
-    created_at: datetime
-    updated_at: datetime
+    created_at: UtcDateTime
+    updated_at: UtcDateTime
 
 
 class RecommendationsResponse(BaseModel):
