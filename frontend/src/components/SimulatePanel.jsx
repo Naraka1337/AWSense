@@ -23,8 +23,8 @@ const SCENARIOS = [
 
 const MOCK_RESULTS = {
   iam_breach: {
-    score: 94,
-    severity: 'CRITICAL',
+    score: 68,
+    severity: 'HIGH',
     title: 'Possible compromised credentials: unusual IAM login followed by new EC2 instances',
     summary:
       'An IAM role was assumed from an unfamiliar IP in eu-west-1, followed by rapid compute provisioning and broad security group exposure.',
@@ -39,11 +39,11 @@ const MOCK_RESULTS = {
       'Stop the new instances and keep them for forensics',
       'Remove the 0.0.0.0/0 rule',
     ],
-    footnote: 'Local preview. Nothing was sent to the backend.',
+    footnote: 'Local preview: score aligned with the live backend result for this scenario. Nothing was sent to the backend.',
   },
   bot_traffic: {
-    score: 78,
-    severity: 'HIGH',
+    score: 51,
+    severity: 'MEDIUM',
     title: 'Automated bot traffic on /api/products driving CPU and cost up',
     summary:
       'Automated scraping activity is generating heavy request surges against public product endpoints, triggering compute scaling and increased spend.',
@@ -58,10 +58,10 @@ const MOCK_RESULTS = {
       'Edge caching',
       'Cap auto scaling',
     ],
-    footnote: 'Local preview. Nothing was sent to the backend.',
+    footnote: 'Local preview: score aligned with the live backend result for this scenario. Nothing was sent to the backend.',
   },
   resource_waste: {
-    score: 41,
+    score: 54,
     severity: 'MEDIUM',
     title: 'Idle and unattached resources are costing about $422 a month',
     summary:
@@ -76,7 +76,7 @@ const MOCK_RESULTS = {
       'Snapshot then delete volumes',
       'Lifecycle rule to Glacier',
     ],
-    footnote: 'Local preview. Nothing was sent to the backend.',
+    footnote: 'Local preview: score aligned with the live backend result for this scenario. Nothing was sent to the backend.',
   },
 }
 

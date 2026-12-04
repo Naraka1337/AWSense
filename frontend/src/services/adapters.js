@@ -437,3 +437,26 @@ export function describeSource(meta, { useMock = false, failed = false } = {}) {
   }
   return { badge: 'Live API \u00b7 sample data', caption: `Sample account \u00b7 ${regions}` }
 }
+
+// Extract the human-readable message from a FastAPI error body.
+// FastAPI returns {"detail": "..."} for most errors and, for 422 validation
+// failures, {"detail": [{"loc": [...], "msg": "...", ...}]}. Returns null when
+// the body carries no usable detail so callers can fall back to a generic text.
+export function describeApiError(body) {
+  const detail = body?.detail
+  if (typeof detail === 'string' && detail.trim()) return detail
+  if (Array.isArray(detail) && detail.length > 0) {
+    const parts = detail
+      .map((entry) => {
+        if (typeof entry === 'string') return entry
+        const msg = entry?.msg || 'Invalid value'
+        const loc = Array.isArray(entry?.loc)
+          ? entry.loc.filter((p) => p !== 'body').join('.')
+          : ''
+        return loc ? `${loc}: ${msg}` : msg
+      })
+      .filter(Boolean)
+    if (parts.length > 0) return parts.join('; ')
+  }
+  return null
+}

@@ -9,6 +9,7 @@ import {
   adaptRecommendations,
   adaptResources,
   adaptTraffic,
+  describeApiError,
   describeSource,
   formatAccountId,
 } from './adapters.js'
@@ -438,4 +439,27 @@ test('header wording only shows an account when the backend reported a real one'
   assert.equal(describeSource(null).caption, 'Checking data source\u2026')
   assert.equal(describeSource(null, { failed: true }).caption, 'Account info unavailable')
   assert.equal(describeSource(aws, { failed: true }).badge, 'Live AWS data') // keeps last good meta
+})
+
+test('describeApiError surfaces FastAPI detail strings and 422 arrays', () => {
+  assert.equal(describeApiError({ detail: 'Alert not found' }), 'Alert not found')
+  assert.equal(
+    describeApiError({
+      detail: [
+        { loc: ['body', 'status'], msg: 'Input should be a valid status', type: 'enum' },
+        { loc: ['body', 'note'], msg: 'Field required', type: 'missing' },
+      ],
+    }),
+    'status: Input should be a valid status; note: Field required',
+  )
+  // query params keep their loc, string entries pass through
+  assert.equal(
+    describeApiError({ detail: [{ loc: ['query', 'days'], msg: 'too small' }] }),
+    'query.days: too small',
+  )
+  assert.equal(describeApiError({ detail: ['plain failure'] }), 'plain failure')
+  // no usable detail -> null so http() can use its generic message
+  for (const bad of [null, undefined, {}, { detail: '' }, { detail: [] }, { detail: 42 }, 'oops']) {
+    assert.equal(describeApiError(bad), null)
+  }
 })

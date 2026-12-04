@@ -27,11 +27,14 @@ const STATUS_ACTIONS = [
   { status: 'open', label: 'Reopen' },
 ]
 
+const EVENTS_PREVIEW_COUNT = 5
+
 function AlertWorkbench({ initial }) {
   const [items, setItems] = useState(initial)
   const [selectedId, setSelectedId] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [showAllEvents, setShowAllEvents] = useState(false)
 
   useEffect(() => {
     setItems(initial)
@@ -77,6 +80,7 @@ function AlertWorkbench({ initial }) {
               onClick={() => {
                 setSelectedId(x.id)
                 setError(null)
+                setShowAllEvents(false)
               }}
               aria-current={x.id === a.id}
               className={`w-full rounded-lg border p-4 text-left transition-colors ${x.id === a.id ? 'border-accent bg-raised' : 'border-line bg-panel hover:bg-raised/50'}`}
@@ -159,7 +163,7 @@ function AlertWorkbench({ initial }) {
 
         <Card title="Correlated events">
           <ol className="space-y-3">
-            {a.events.map((e, i) => (
+            {(showAllEvents ? a.events : a.events.slice(0, EVENTS_PREVIEW_COUNT)).map((e, i) => (
               <li key={i} className="flex gap-4 text-sm">
                 <span className="w-12 shrink-0 text-muted">{e.time}</span>
                 <span className="flex-1">{e.text}</span>
@@ -167,6 +171,18 @@ function AlertWorkbench({ initial }) {
               </li>
             ))}
           </ol>
+          {a.events.length > EVENTS_PREVIEW_COUNT && (
+            <button
+              type="button"
+              onClick={() => setShowAllEvents((v) => !v)}
+              aria-expanded={showAllEvents}
+              className="mt-4 rounded-md border border-line bg-ink px-3 py-1.5 text-xs font-medium text-text hover:bg-raised transition-colors"
+            >
+              {showAllEvents
+                ? 'Show fewer events'
+                : `Show all ${a.events.length} events`}
+            </button>
+          )}
         </Card>
       </div>
     </div>
