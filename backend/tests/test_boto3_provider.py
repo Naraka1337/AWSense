@@ -154,6 +154,7 @@ def test_get_resources_collects_ec2_ebs_rds_and_s3() -> None:
 
     assert by_id["i-0111222333"]["resource_type"] == "ec2"
     assert by_id["i-0111222333"]["monthly_cost_usd"] == 140.16
+    assert by_id["i-0111222333"]["backup_status"] == "missing"
     assert by_id["vol-0999888777"]["resource_type"] == "ebs"
     assert by_id["vol-0999888777"]["backup_status"] == "missing"
     assert by_id["vol-0999888777"]["metadata"]["attached"] is False

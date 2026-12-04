@@ -209,7 +209,7 @@ class Boto3TelemetryProvider(TelemetryProvider):
                         backup_status = (
                             "protected"
                             if backup_tag in {"true", "yes", "enabled", "daily"}
-                            else "not_applicable"
+                            else "missing"
                         )
                         launch_time = inst.get("LaunchTime")
                         resources.append(
