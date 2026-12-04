@@ -22,6 +22,7 @@ from app.models.entities import (
     SecurityAlert,
     TelemetryMetric,
 )
+from app.services.provider_cache import cached_cost_usage
 from app.services.telemetry_provider import get_telemetry_provider
 
 router = APIRouter(prefix="/api/v1", tags=["overview"])
@@ -133,7 +134,7 @@ def _build_trend_series(db: Session) -> list[CostUsagePoint]:
     """Combine daily provider costs with DB telemetry metrics."""
 
     provider = get_telemetry_provider()
-    cost_rows = provider.get_cost_usage(days=30)
+    cost_rows = cached_cost_usage(provider, days=30)
 
     daily_cost: dict[str, float] = defaultdict(float)
 
