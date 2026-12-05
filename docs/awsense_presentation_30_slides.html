@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWSense — Intelligent Cloud Management & Security Platform (DEPI / MCIT)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* DEPI / MCIT Clean Light-Mode Design Tokens */
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-surface: #f8fafc;
+      --bg-tint: #eef4fa;
+      --bg-surface-elevated: #e6eff8;
+      --text-navy: #0f294a;
+      --text-secondary: #5a6b82;
+      --text-muted: #7c8da3;
+      --accent-blue: #1d4ed8;
+      --accent-teal: #0d9488;
+      --accent-green: #16a34a;
+      --accent-amber: #d97706;
+      --accent-rose: #dc2626;
+      --border-subtle: #e2e8f0;
+      --border-tint: #d5e3f2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-navy);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .font-arabic {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Top progress indicator */
+    #progress-bar-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: #e2e8f0;
+      z-index: 60;
+    }
+
+    #progress-bar-fill {
+      height: 100%;
+      width: 3.33%;
+      background: linear-gradient(90deg, #0f294a, #1d4ed8, #0d9488);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Persistent Top DEPI & MCIT Institutional Header */
+    #institutional-header {
+      position: fixed;
+      top: 4px;
+      left: 0;
+      width: 100%;
+      height: 76px;
+      padding: 8px 28px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 45;
+      cursor: default;
+    }
+
+    /* Main viewport deck */
+    #deck-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 90px 28px 56px 28px;
+      background-color: #ffffff;
+      cursor: pointer;
+    }
+
+    /* Individual slide container */
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      max-height: calc(100vh - 154px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+      animation: slideFadeIn 0.26s ease-out;
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes slideFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Light-mode surface cards & visual figures */
+    .aws-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .aws-card:hover {
+      border-color: #bfd3ea;
+      box-shadow: 0 6px 20px rgba(15, 41, 74, 0.05);
+    }
+
+    .aws-tint-card {
+      background-color: var(--bg-tint);
+      border: 1px solid var(--border-tint);
+      border-radius: 14px;
+    }
+
+    .aws-figure {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 4px 16px rgba(15, 41, 74, 0.04);
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background-color: #eef4fa;
+      color: #0f294a;
+      border: 1px solid #d5e3f2;
+    }
+
+    .member-pill {
+      background-color: #eef4fa;
+      color: #0f294a;
+      border: 1px solid #dce8f5;
+      border-radius: 12px;
+      font-weight: 700;
+      text-align: center;
+      transition: transform 0.16s ease, background-color 0.16s ease;
+    }
+
+    .member-pill:hover {
+      background-color: #e2ecf7;
+      transform: translateY(-2px);
+    }
+
+    /* Bottom navigation bar */
+    #bottom-hud {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 48px;
+      padding: 0 28px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 45;
+      cursor: default;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #0f294a;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      color: #1d4ed8;
+      border-color: #93c5fd;
+      background: #eef4fa;
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 640px) {
+      #institutional-header {
+        height: 62px;
+        padding: 6px 14px;
+      }
+      #deck-stage {
+        padding: 74px 14px 54px 14px;
+      }
+      #bottom-hud {
+        padding: 0 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Progress Bar -->
+  <div id="progress-bar-track" role="progressbar" aria-valuemin="1" aria-valuemax="30" aria-valuenow="1">
+    <div id="progress-bar-fill"></div>
+  </div>
+
+  <!-- Top Institutional Header: DEPI Logo (Left) & MCIT Emblem (Right) -->
+  <header id="institutional-header">
+    <!-- Top-Left: DEPI (رواد مصر الرقمية / Digital Egypt Pioneers Initiative) -->
+    <div class="flex items-center gap-2.5">
+      <svg viewBox="0 0 190 78" class="h-12 sm:h-14 w-auto" role="img" aria-label="Digital Egypt Pioneers Initiative - DEPI Logo">
+        <!-- Graduation Cap -->
+        <polygon points="82,4 114,15 82,25 50,15" fill="#15803d"/>
+        <path d="M64,20 L64,29 C64,33 100,33 100,29 L100,20" fill="#166534"/>
+        <line x1="108" y1="16" x2="108" y2="30" stroke="#eab308" stroke-width="2.2"/>
+        <circle cx="108" cy="31" r="2.2" fill="#eab308"/>
+        <!-- Globe -->
+        <circle cx="82" cy="40" r="16" fill="#2563eb"/>
+        <ellipse cx="82" cy="40" rx="8" ry="16" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <line x1="66" y1="40" x2="98" y2="40" stroke="#ffffff" stroke-width="1.3"/>
+        <path d="M69,32 Q82,35 95,32" fill="none" stroke="#ffffff" stroke-width="1.1"/>
+        <path d="M69,48 Q82,45 95,48" fill="none" stroke="#ffffff" stroke-width="1.1"/>
+        <!-- Circuit Base -->
+        <polyline points="24,52 46,52 62,38" fill="none" stroke="#64748b" stroke-width="2.4" stroke-linecap="round"/>
+        <polyline points="140,52 118,52 102,38" fill="none" stroke="#64748b" stroke-width="2.4" stroke-linecap="round"/>
+        <polyline points="18,58 52,58 68,46" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+        <polyline points="146,58 112,58 96,46" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="16" cy="58" r="3.5" fill="#ffffff" stroke="#16a34a" stroke-width="2.2"/>
+        <circle cx="148" cy="58" r="3.5" fill="#ffffff" stroke="#16a34a" stroke-width="2.2"/>
+        <!-- Central Nodes -->
+        <line x1="62" y1="62" x2="102" y2="62" stroke="#2563eb" stroke-width="2.4"/>
+        <line x1="72" y1="62" x2="72" y2="54" stroke="#2563eb" stroke-width="2"/>
+        <circle cx="72" cy="52" r="2.6" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+        <line x1="82" y1="62" x2="82" y2="50" stroke="#2563eb" stroke-width="2"/>
+        <circle cx="82" cy="48" r="2.8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+        <line x1="92" y1="62" x2="92" y2="54" stroke="#2563eb" stroke-width="2"/>
+        <circle cx="92" cy="52" r="2.6" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+        <!-- Arabic Title -->
+        <text x="82" y="75" text-anchor="middle" fill="#475569" font-family="Cairo, sans-serif" font-size="11.5" font-weight="700">رواد مصر الرقمية</text>
+      </svg>
+    </div>
+
+    <!-- Center Subtle Course/Track Indicator -->
+    <div class="hidden md:flex items-center gap-2 text-xs font-mono text-[#5a6b82] bg-[#f8fafc] border border-[#e2e8f0] px-3 py-1 rounded-full">
+      <span class="w-2 h-2 rounded-full bg-[#0d9488]"></span>
+      <span>DEPI · Cloud &amp; DevOps Graduation Project</span>
+    </div>
+
+    <!-- Top-Right: MCIT (وزارة الاتصالات وتكنولوجيا المعلومات) -->
+    <div class="flex items-center gap-2">
+      <svg viewBox="0 0 265 76" class="h-12 sm:h-14 w-auto" role="img" aria-label="Ministry of Communications and Information Technology - MCIT">
+        <!-- Arabic Ministry Typography -->
+        <text x="208" y="34" text-anchor="end" fill="#1e293b" font-family="Cairo, sans-serif" font-size="15.5" font-weight="800">وزارة الاتصــــــــــــالات</text>
+        <text x="208" y="54" text-anchor="end" fill="#1e293b" font-family="Cairo, sans-serif" font-size="14.5" font-weight="700">وتكنولوجيا المعلومات</text>
+        <!-- Stylized MCIT Emblem (Thoth / Papyrus & Gold/Teal Motif) -->
+        <g transform="translate(216, 6)">
+          <!-- Vertical Papyrus Staff -->
+          <line x1="12" y1="12" x2="12" y2="62" stroke="#15803d" stroke-width="2.2"/>
+          <path d="M6,13 Q12,4 18,13 Q12,16 6,13 Z" fill="#16a34a"/>
+          <!-- Emblem Figure -->
+          <circle cx="30" cy="16" r="4.5" fill="#eab308"/>
+          <path d="M24,13 L35,13 L32,8 L26,8 Z" fill="#0f294a"/>
+          <path d="M25,22 L35,22 L37,42 L23,42 Z" fill="#eab308"/>
+          <path d="M24,33 L36,33 L35,44 L25,44 Z" fill="#1d4ed8"/>
+          <line x1="27" y1="44" x2="27" y2="60" stroke="#b45309" stroke-width="2.4"/>
+          <line x1="33" y1="44" x2="33" y2="60" stroke="#b45309" stroke-width="2.4"/>
+          <!-- Reaching Arm to Staff -->
+          <polyline points="25,25 14,25 14,32" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Base Line -->
+          <line x1="8" y1="62" x2="40" y2="62" stroke="#0f294a" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+  </header>
+
+  <!-- Main Presentation Stage (Click anywhere on stage to advance) -->
+  <main id="deck-stage" aria-live="polite">
+    <div id="slides-mount" class="w-full"></div>
+  </main>
+
+  <!-- Bottom HUD with Slide Counter & Controls -->
+  <footer id="bottom-hud">
+    <div class="flex items-center gap-2">
+      <button id="btn-prev" class="nav-btn" type="button" aria-label="Previous slide">
+        <span>←</span>
+        <span class="hidden sm:inline">Prev</span>
+      </button>
+      <button id="btn-next" class="nav-btn" type="button" aria-label="Next slide">
+        <span class="hidden sm:inline">Next</span>
+        <span>→</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs sm:text-sm font-mono">
+      <span class="hidden md:inline text-[#7c8da3]">Click slide or press ← / → / Space</span>
+      <span id="slide-counter" class="px-3 py-1 rounded-md bg-[#eef4fa] border border-[#d5e3f2] text-[#0f294a] font-bold">
+        1 / 30
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-jump" class="nav-btn" type="button" title="Jump to slide number">
+        <span>#</span>
+        <span class="hidden sm:inline">Go</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Non-blocking Jump Modal -->
+  <div id="jump-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="jump-modal-title">
+    <div class="bg-white border border-[#e2e8f0] rounded-2xl shadow-xl w-full max-w-xs p-5" onclick="event.stopPropagation()">
+      <h2 id="jump-modal-title" class="text-sm font-bold text-[#0f294a] mb-2">Jump to Slide (1–30)</h2>
+      <form id="jump-form" class="flex gap-2">
+        <input id="jump-input" type="number" min="1" max="30" required class="w-full px-3 py-2 rounded-lg bg-[#f8fafc] border border-[#cbd5e1] text-[#0f294a] font-mono text-sm focus:outline-none focus:border-[#1d4ed8]" placeholder="e.g. 22" />
+        <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#0f294a] text-white font-semibold text-sm hover:bg-[#1d4ed8]">Go</button>
+      </form>
+      <p id="jump-error" class="text-xs text-[#dc2626] mt-2 hidden">Please enter a slide number between 1 and 30.</p>
+      <button id="jump-close" type="button" class="mt-3 text-xs text-[#5a6b82] hover:text-[#0f294a]">Cancel (Esc)</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * AWSense 30-Slide Interactive Presentation Engine
+     * Styled after the DEPI / MCIT clean light-mode template (#FFFFFF canvas, #0F294A Deep Navy,
+     * #5A6B82 muted slate, #EEF4FA light-blue cards/badges, #1D4ED8 royal blue & #0D9488 teal accents).
+     */
+    (function () {
+      const TOTAL_SLIDES = 30;
+      let currentSlide = 1;
+
+      const slidesMount = document.getElementById('slides-mount');
+      const progressBarFill = document.getElementById('progress-bar-fill');
+      const progressBarTrack = document.getElementById('progress-bar-track');
+      const slideCounter = document.getElementById('slide-counter');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnJump = document.getElementById('btn-jump');
+      const jumpModal = document.getElementById('jump-modal');
+      const jumpForm = document.getElementById('jump-form');
+      const jumpInput = document.getElementById('jump-input');
+      const jumpError = document.getElementById('jump-error');
+      const jumpClose = document.getElementById('jump-close');
+      const deckStage = document.getElementById('deck-stage');
+
+      // Reusable SVG wrapper in clean light-mode figure container
+      function svgBox(viewBox, heightClass, innerSvg) {
+        return `<div class="aws-figure overflow-hidden">
+          <svg viewBox="${viewBox}" class="w-full ${heightClass} block" role="img" aria-label="Technical architecture diagram">${innerSvg}</svg>
+        </div>`;
+      }
+
+      // Reusable browser-framed live app screenshot wrapper (authentic dark AWSense UI inside light DEPI slide frame)
+      function appScreenFrame(filename, caption, innerHtml) {
+        return `
+          <figure class="bg-[#0d1319] border border-[#cbd5e1] rounded-2xl overflow-hidden shadow-lg text-left">
+            <div class="bg-[#131b24] px-3.5 py-2 border-b border-[#1e293b] flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+                <span class="ml-2 text-[10px] font-mono text-[#94a3b8]">AWSense · Account 3216-5941-8290 (Live AWS data)</span>
+              </div>
+              <span class="text-[10px] font-mono text-[#38bdf8] bg-[#0f172a] px-2 py-0.5 rounded border border-[#1e293b]">${filename}</span>
+            </div>
+            <div class="p-3.5 bg-[#0b1016] text-[#e2e8f0]">
+              ${innerHtml}
+            </div>
+            <figcaption class="bg-[#f8fafc] text-[#5a6b82] text-[11px] font-medium px-3.5 py-2 border-t border-[#e2e8f0]">
+              ${caption}
+            </figcaption>
+          </figure>
+        `;
+      }
+
+      // All 30 slides
+      const slidesData = [
+        // SLIDE 1: Title Slide matching the exact uploaded DEPI / MCIT template layout
+        {
+          section: '01 · Title & Team',
+          hideSubheader: true,
+          render: () => `
+            <div class="py-3 sm:py-6 px-1 sm:px-4 space-y-8">
+              <div class="space-y-4 max-w-4xl">
+                <h1 class="text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight leading-[1.12] text-[#0f294a]">
+                  AWSense: Intelligent Cloud Management &amp; Security Platform
+                </h1>
+                <p class="text-base sm:text-xl text-[#5a6b82] leading-relaxed max-w-3xl font-normal">
+                  Unified Multi-Account Governance, FinOps Cost Intelligence, Automated Security Auditing, and AI-Driven Remediation
+                </p>
+              </div>
+
+              <div class="pt-1">
+                <p class="text-2xl sm:text-3xl font-extrabold text-[#0f294a] tracking-tight">
+                  Supervisor: Eng. Ahmed Attia
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 pt-2">
+                <div class="member-pill py-4 px-3 text-sm sm:text-base">Mohamed Ahmed Fathy</div>
+                <div class="member-pill py-4 px-3 text-sm sm:text-base">Omar Alaa</div>
+                <div class="member-pill py-4 px-3 text-sm sm:text-base">Ghada Mohamed</div>
+                <div class="member-pill py-4 px-3 text-sm sm:text-base">Ahmed Hassanen</div>
+                <div class="member-pill py-4 px-3 text-sm sm:text-base sm:col-span-2 lg:col-span-1">Eman Shalaby</div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 2: Agenda
+        {
+          section: '01 · Overview',
+          render: () => `
+            <div class="space-y-6">
+              <div>
+                <span class="pill-tag">Presentation Agenda</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-3">What We Will Cover</h2>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="aws-tint-card p-5">
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8]">01 · CONTEXT</div>
+                  <h3 class="font-bold text-base text-[#0f294a] mt-1">Problem &amp; Vision</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Cloud sprawl, FinOps blind spots, alert fatigue, and unified governance goals.</p>
+                </div>
+                <div class="aws-tint-card p-5">
+                  <div class="font-mono text-xs font-bold text-[#0d9488]">02 · ARCHITECTURE</div>
+                  <h3 class="font-bold text-base text-[#0f294a] mt-1">System Design</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Read-only AWS collectors, correlation engine, risk scoring, and FastAPI/React stack.</p>
+                </div>
+                <div class="aws-tint-card p-5">
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8]">03 · PAGE TOUR</div>
+                  <h3 class="font-bold text-base text-[#0f294a] mt-1">Live Product Views</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Overview, Resources, Security, Traffic, Recommendations, and Incident Simulation.</p>
+                </div>
+                <div class="aws-tint-card p-5">
+                  <div class="font-mono text-xs font-bold text-[#0d9488]">04 · PROOF</div>
+                  <h3 class="font-bold text-base text-[#0f294a] mt-1">Live AWS Validation</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Real account testing, Cost Explorer honesty lessons, resilience, and roadmap.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 3: Problem Statement
+        {
+          section: '01 · Problem',
+          render: () => `
+            <div class="space-y-6">
+              <div>
+                <span class="pill-tag">The Challenge</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-3">Why Cloud Operations Break Down</h2>
+                <p class="text-[#5a6b82] mt-1">Teams juggle disconnected consoles for cost, security, and runtime health—missing critical context.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="aws-card p-5 space-y-2 border-t-4 border-t-[#d97706]">
+                  <div class="text-xs font-mono font-bold text-[#d97706]">SILENT FINOPS WASTE</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Idle Compute &amp; Orphan Storage</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">0%-CPU test instances and unattached EBS volumes bill continuously without triggering operational alarms.</p>
+                </div>
+                <div class="aws-card p-5 space-y-2 border-t-4 border-t-[#dc2626]">
+                  <div class="text-xs font-mono font-bold text-[#dc2626]">FRAGMENTED SECURITY SIGNALS</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Unlinked Logs &amp; Spikes</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">A suspicious IAM event, a compute surge, and a missing backup belong to one story—yet live in separate AWS consoles.</p>
+                </div>
+                <div class="aws-card p-5 space-y-2 border-t-4 border-t-[#1d4ed8]">
+                  <div class="text-xs font-mono font-bold text-[#1d4ed8]">TRUST DEFICIT</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Opaque Metrics &amp; Estimates</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Dashboards that fabricate traffic or confuse estimated savings with official AWS invoices erode engineering trust.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 4: Target Personas
+        {
+          section: '01 · Users',
+          render: () => `
+            <div class="space-y-6">
+              <div>
+                <span class="pill-tag">Target Personas</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-3">Built for Cloud, Security &amp; FinOps Teams</h2>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="aws-tint-card p-5 space-y-2">
+                  <div class="text-xs font-mono font-bold text-[#1d4ed8]">CLOUD &amp; DEVOPS ENGINEERS</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Inventory &amp; Backup Hygiene</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Inspect running EC2, EBS, RDS, and S3 assets, verify snapshot coverage before changes, and rehearse incidents safely.</p>
+                </div>
+                <div class="aws-tint-card p-5 space-y-2">
+                  <div class="text-xs font-mono font-bold text-[#0d9488]">SECURITY ANALYSTS</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Correlated Incident Triage</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Review clustered CloudTrail anomalies with transparent 5-factor risk scores and plain-English AI incident summaries.</p>
+                </div>
+                <div class="aws-tint-card p-5 space-y-2">
+                  <div class="text-xs font-mono font-bold text-[#0f294a]">FINOPS &amp; ENGINEERING LEADS</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Defensible Savings Actions</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Approve or dismiss rightsizing and storage cleanup recommendations backed by real utilization evidence.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 5: Solution Overview
+        {
+          section: '02 · Solution',
+          render: () => `
+            <div class="space-y-6">
+              <div>
+                <span class="pill-tag">The Solution</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-3">One Read-Only Control Plane for AWS</h2>
+                <p class="text-[#5a6b82] mt-1">AWSense connects via a least-privilege read-only IAM policy, analyzes telemetry across 4 engines, and surfaces verifiable actions.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div class="aws-card p-5 space-y-2">
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8]">01 · COLLECT</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Multi-Service Discovery</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Reads EC2, EBS, RDS, S3, CloudWatch, CloudTrail, and Cost Explorer with a 5-minute TTL cache in live mode.</p>
+                </div>
+                <div class="aws-card p-5 space-y-2">
+                  <div class="font-mono text-xs font-bold text-[#0d9488]">02 · ANALYZE</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Four Intelligence Engines</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Combines hygiene auditing, 60-minute event correlation, IsolationForest ML anomaly detection, and 5-factor risk scoring.</p>
+                </div>
+                <div class="aws-card p-5 space-y-2">
+                  <div class="font-mono text-xs font-bold text-[#0f294a]">03 · ACT</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Human-in-the-Loop Workflow</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Delivers prioritized recommendations, alert lifecycle management, incident simulation, and CSV exports.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 6: Honesty by Design
+        {
+          section: '02 · Principles',
+          render: () => `
+            <div class="space-y-6">
+              <div>
+                <span class="pill-tag">Core Design Principle</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-3">Honesty by Design</h2>
+                <p class="text-[#5a6b82] mt-1">Every metric clearly states its provenance, confidence, and boundaries—never inventing filler numbers.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="aws-tint-card p-5">
+                  <h3 class="font-bold text-base text-[#0f294a]">Explicit Data Source Badging</h3>
+                  <p class="text-sm text-[#5a6b82] mt-1">The header always displays <strong class="text-[#0f294a]">Live AWS data</strong> with the verified Account ID (<code class="text-xs font-mono">3216-5941-8290</code>) or <strong class="text-[#0f294a]">Sample data</strong> in offline mode.</p>
+                </div>
+                <div class="aws-tint-card p-5">
+                  <h3 class="font-bold text-base text-[#0f294a]">Estimates Never Pose as Invoices</h3>
+                  <p class="text-sm text-[#5a6b82] mt-1">Per-resource run rates are explicitly labelled as monthly estimates, while security fixes show <em>Risk reduction</em> rather than fake dollar figures.</p>
+                </div>
+                <div class="aws-tint-card p-5">
+                  <h3 class="font-bold text-base text-[#0f294a]">Empty Means Honest Zero</h3>
+                  <p class="text-sm text-[#5a6b82] mt-1">When an account has no ALB/WAF attached or un-ingested Cost Explorer windows, AWSense renders $0 and 0 requests transparently.</p>
+                </div>
+                <div class="aws-tint-card p-5">
+                  <h3 class="font-bold text-base text-[#0f294a]">Read-Only Least Privilege</h3>
+                  <p class="text-sm text-[#5a6b82] mt-1">Uses strictly 8 read-only AWS IAM actions—zero write or delete permissions against your cloud infrastructure.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 7: End-to-End Architecture
+        {
+          section: '02 · Architecture',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">System Architecture</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">End-to-End Telemetry &amp; Analysis Pipeline</h2>
+              </div>
+              ${svgBox('0 0 880 230', 'h-56', `
+                <rect x="16" y="45" width="150" height="130" rx="12" fill="#eef4fa" stroke="#1d4ed8" stroke-width="1.5"/>
+                <text x="91" y="75" text-anchor="middle" fill="#0f294a" font-size="13" font-weight="800">AWS Account</text>
+                <text x="91" y="98" text-anchor="middle" fill="#5a6b82" font-size="10.5">EC2 · EBS · RDS · S3</text>
+                <text x="91" y="116" text-anchor="middle" fill="#5a6b82" font-size="10.5">CloudWatch · CloudTrail</text>
+                <text x="91" y="134" text-anchor="middle" fill="#5a6b82" font-size="10.5">Cost Explorer</text>
+                <text x="91" y="156" text-anchor="middle" fill="#1d4ed8" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">Read-Only IAM</text>
+
+                <line x1="166" y1="110" x2="196" y2="110" stroke="#1d4ed8" stroke-width="2"/>
+                <polygon points="196,105 206,110 196,115" fill="#1d4ed8"/>
+
+                <rect x="206" y="45" width="145" height="130" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                <text x="278" y="75" text-anchor="middle" fill="#0f294a" font-size="13" font-weight="800">Collectors</text>
+                <text x="278" y="98" text-anchor="middle" fill="#5a6b82" font-size="10.5">boto3 Providers</text>
+                <text x="278" y="116" text-anchor="middle" fill="#5a6b82" font-size="10.5">5-Min TTL Cache</text>
+                <text x="278" y="134" text-anchor="middle" fill="#5a6b82" font-size="10.5">Mock / Live Switch</text>
+                <text x="278" y="156" text-anchor="middle" fill="#0d9488" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">Preflight Verified</text>
+
+                <line x1="351" y1="110" x2="381" y2="110" stroke="#1d4ed8" stroke-width="2"/>
+                <polygon points="381,105 391,110 381,115" fill="#1d4ed8"/>
+
+                <rect x="391" y="45" width="155" height="130" rx="12" fill="#eef4fa" stroke="#0d9488" stroke-width="1.5"/>
+                <text x="468" y="75" text-anchor="middle" fill="#0f294a" font-size="13" font-weight="800">4 Core Engines</text>
+                <text x="468" y="98" text-anchor="middle" fill="#5a6b82" font-size="10.5">Hygiene Auditor</text>
+                <text x="468" y="116" text-anchor="middle" fill="#5a6b82" font-size="10.5">Event Correlator</text>
+                <text x="468" y="134" text-anchor="middle" fill="#5a6b82" font-size="10.5">IsolationForest ML</text>
+                <text x="468" y="156" text-anchor="middle" fill="#0d9488" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">5-Factor Risk Score</text>
+
+                <line x1="546" y1="110" x2="576" y2="110" stroke="#1d4ed8" stroke-width="2"/>
+                <polygon points="576,105 586,110 576,115" fill="#1d4ed8"/>
+
+                <rect x="586" y="45" width="135" height="130" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+                <text x="653" y="75" text-anchor="middle" fill="#0f294a" font-size="13" font-weight="800">FastAPI + DB</text>
+                <text x="653" y="98" text-anchor="middle" fill="#5a6b82" font-size="10.5">/api/v1 REST</text>
+                <text x="653" y="116" text-anchor="middle" fill="#5a6b82" font-size="10.5">SQLAlchemy ORM</text>
+                <text x="653" y="134" text-anchor="middle" fill="#5a6b82" font-size="10.5">UTC ISO-8601</text>
+                <text x="653" y="156" text-anchor="middle" fill="#1d4ed8" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">Idempotent Sync</text>
+
+                <line x1="721" y1="110" x2="746" y2="110" stroke="#1d4ed8" stroke-width="2"/>
+                <polygon points="746,105 756,110 746,115" fill="#1d4ed8"/>
+
+                <rect x="756" y="45" width="110" height="130" rx="12" fill="#0f294a"/>
+                <text x="811" y="82" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">React UI</text>
+                <text x="811" y="104" text-anchor="middle" fill="#93c5fd" font-size="10.5">5 Views +</text>
+                <text x="811" y="122" text-anchor="middle" fill="#93c5fd" font-size="10.5">Simulation</text>
+                <text x="811" y="140" text-anchor="middle" fill="#93c5fd" font-size="10.5">Drawer</text>
+              `)}
+            </div>
+          `
+        },
+
+        // SLIDE 8: Backend & AWS Read-Only IAM Collectors
+        {
+          section: '03 · Backend & IAM',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Least-Privilege Integration</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">FastAPI Backend &amp; 8 Read-Only AWS Actions</h2>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="aws-card p-4 space-y-2">
+                  <div class="font-mono font-bold text-[#1d4ed8]">INVENTORY &amp; BACKUP COLLECTORS</div>
+                  <div class="flex justify-between border-b border-[#e2e8f0] pb-1.5"><span class="font-mono font-semibold text-[#0f294a]">ec2:DescribeInstances</span><span class="text-[#5a6b82]">Instance types, states &amp; Backup tags</span></div>
+                  <div class="flex justify-between border-b border-[#e2e8f0] pb-1.5"><span class="font-mono font-semibold text-[#0f294a]">ec2:DescribeVolumes</span><span class="text-[#5a6b82]">Attached vs. unattached orphan EBS</span></div>
+                  <div class="flex justify-between border-b border-[#e2e8f0] pb-1.5"><span class="font-mono font-semibold text-[#0f294a]">rds:DescribeDBInstances</span><span class="text-[#5a6b82]">Database instances &amp; backup windows</span></div>
+                  <div class="flex justify-between"><span class="font-mono font-semibold text-[#0f294a]">s3:ListAllMyBuckets</span><span class="text-[#5a6b82]">Bucket inventory &amp; metadata</span></div>
+                </div>
+                <div class="aws-card p-4 space-y-2">
+                  <div class="font-mono font-bold text-[#0d9488]">TELEMETRY, AUDIT &amp; COST COLLECTORS</div>
+                  <div class="flex justify-between border-b border-[#e2e8f0] pb-1.5"><span class="font-mono font-semibold text-[#0f294a]">cloudwatch:GetMetricData</span><span class="text-[#5a6b82]">CPU, network &amp; ALB/WAF traffic series</span></div>
+                  <div class="flex justify-between border-b border-[#e2e8f0] pb-1.5"><span class="font-mono font-semibold text-[#0f294a]">cloudwatch:ListMetrics</span><span class="text-[#5a6b82]">Dynamic namespace &amp; dimension lookup</span></div>
+                  <div class="flex justify-between border-b border-[#e2e8f0] pb-1.5"><span class="font-mono font-semibold text-[#0f294a]">cloudtrail:LookupEvents</span><span class="text-[#5a6b82]">Recent IAM &amp; infrastructure API calls</span></div>
+                  <div class="flex justify-between"><span class="font-mono font-semibold text-[#0f294a]">ce:GetCostAndUsage</span><span class="text-[#5a6b82]">Daily service spend &amp; trend baseline</span></div>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 9: Engine 1 — Hygiene & Waste Auditor
+        {
+          section: '03 · Analysis Engines',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Engine 01 · Hygiene Auditor</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">Deterministic Waste &amp; Backup Posture Checks</h2>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="aws-tint-card p-4 space-y-1.5">
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8]">IDLE COMPUTE</div>
+                  <h3 class="font-bold text-[#0f294a]">Underutilized EC2</h3>
+                  <p class="text-xs text-[#5a6b82] leading-relaxed">Flags instances averaging &lt; 15% CPU utilization as rightsizing or stop candidates with estimated monthly savings.</p>
+                </div>
+                <div class="aws-tint-card p-4 space-y-1.5">
+                  <div class="font-mono text-xs font-bold text-[#0d9488]">ORPHAN STORAGE</div>
+                  <h3 class="font-bold text-[#0f294a]">Unattached EBS Volumes</h3>
+                  <p class="text-xs text-[#5a6b82] leading-relaxed">Detects volumes in <code class="font-mono">available</code> state billing without an attached instance.</p>
+                </div>
+                <div class="aws-tint-card p-4 space-y-1.5">
+                  <div class="font-mono text-xs font-bold text-[#d97706]">RESILIENCE</div>
+                  <h3 class="font-bold text-[#0f294a]">Backup &amp; Snapshot Gaps</h3>
+                  <p class="text-xs text-[#5a6b82] leading-relaxed">Surfaces resources lacking recent snapshots or Backup tags before destructive operations.</p>
+                </div>
+                <div class="aws-tint-card p-4 space-y-1.5">
+                  <div class="font-mono text-xs font-bold text-[#0f294a]">GOVERNANCE</div>
+                  <h3 class="font-bold text-[#0f294a]">Untagged Assets</h3>
+                  <p class="text-xs text-[#5a6b82] leading-relaxed">Highlights missing ownership and lifecycle tags across compute and storage inventories.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 10: Engine 2 & 3 — Correlator & IsolationForest ML
+        {
+          section: '03 · Analysis Engines',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Engines 02 &amp; 03 · Correlation &amp; ML</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">Turning Raw Events into Correlated Incidents</h2>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="aws-card p-5 space-y-2.5">
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8]">MULTI-SIGNAL EVENT CORRELATOR</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">60-Minute Sliding Window Clustering</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Groups CloudTrail API calls, CloudWatch metric spikes, and billing jumps sharing an IAM principal, resource ID, or AWS region into a single incident with full evidence.</p>
+                </div>
+                <div class="aws-card p-5 space-y-2.5">
+                  <div class="font-mono text-xs font-bold text-[#0d9488]">ISOLATION FOREST ANOMALY DETECTOR</div>
+                  <h3 class="font-bold text-lg text-[#0f294a]">Unsupervised Telemetry Scoring</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Evaluates CPU, network I/O, and request patterns via <code class="text-xs font-mono">log1p</code> normalization and sigmoid calibration (~21 ms inference; trained on synthetic telemetry).</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 11: Engine 4 — 5-Factor Risk Scoring
+        {
+          section: '03 · Risk Scoring',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Engine 04 · Explainable Scoring</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">Unified 5-Factor Risk Model</h2>
+                <p class="text-[#5a6b82] mt-1">One shared <code class="text-xs font-mono text-[#1d4ed8]">score_risk()</code> function powers Overview health, Security alerts, and Incident Simulation.</p>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div class="aws-tint-card p-4 text-center">
+                  <div class="text-2xl font-extrabold text-[#1d4ed8]">30%</div>
+                  <div class="font-bold text-xs text-[#0f294a] mt-1">Behavior Anomaly</div>
+                  <p class="text-[11px] text-[#5a6b82] mt-1">IsolationForest ML score</p>
+                </div>
+                <div class="aws-tint-card p-4 text-center">
+                  <div class="text-2xl font-extrabold text-[#dc2626]">25%</div>
+                  <div class="font-bold text-xs text-[#0f294a] mt-1">IAM Risk</div>
+                  <p class="text-[11px] text-[#5a6b82] mt-1">Privileged or unusual API calls</p>
+                </div>
+                <div class="aws-tint-card p-4 text-center">
+                  <div class="text-2xl font-extrabold text-[#d97706]">20%</div>
+                  <div class="font-bold text-xs text-[#0f294a] mt-1">Resource Impact</div>
+                  <p class="text-[11px] text-[#5a6b82] mt-1">Asset state &amp; blast radius</p>
+                </div>
+                <div class="aws-tint-card p-4 text-center">
+                  <div class="text-2xl font-extrabold text-[#0d9488]">15%</div>
+                  <div class="font-bold text-xs text-[#0f294a] mt-1">Cost Impact</div>
+                  <p class="text-[11px] text-[#5a6b82] mt-1">Spend vs. service baseline</p>
+                </div>
+                <div class="aws-tint-card p-4 text-center col-span-2 sm:col-span-1">
+                  <div class="text-2xl font-extrabold text-[#0f294a]">10%</div>
+                  <div class="font-bold text-xs text-[#0f294a] mt-1">Traffic Anomaly</div>
+                  <p class="text-[11px] text-[#5a6b82] mt-1">Bot share &amp; request spikes</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 12: Security Auditing & Compliance Checks
+        {
+          section: '04 · Security Auditing',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Automated Security Auditing</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a] mt-2">Continuous Misconfiguration Detection</h2>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#dc2626]">IDENTITY &amp; ACCESS</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Over-Privileged IAM Roles</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Highlights wildcard permissions, stale access keys, and missing MFA enforcement.</p>
+                </div>
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#d97706]">NETWORK BOUNDARIES</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Exposed Ingress Rules</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Detects unrestricted 0.0.0.0/0 ports on sensitive databases and SSH/RDP endpoints.</p>
+                </div>
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#1d4ed8]">DATA PROTECTION</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Storage &amp; Encryption Gaps</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Surfaces unencrypted EBS volumes, public S3 policies, and disabled audit logs.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 13: Network & Traffic Visibility
+        {
+          section: '04 · Traffic',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Network Visibility</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a] mt-2">Understanding Request &amp; Bot Traffic</h2>
+                <p class="text-[#5a6b82] mt-1">Inspect request volume, automated bot share, and extra compute cost caused by anomalous load.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="aws-tint-card p-5">
+                  <h3 class="font-bold text-base text-[#0f294a]">Bot Share &amp; Endpoint Attribution</h3>
+                  <p class="text-sm text-[#5a6b82] mt-1 leading-relaxed">Correlates ALB and WAF request surges with CPU load and hourly cost to quantify bot-driven infrastructure spend.</p>
+                </div>
+                <div class="aws-tint-card p-5">
+                  <h3 class="font-bold text-base text-[#0f294a]">Zero-Fabrication Reporting</h3>
+                  <p class="text-sm text-[#5a6b82] mt-1 leading-relaxed">When no load balancer or WAF is present in an account, AWSense displays clean zeros with clear context.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 14: AI-Driven Remediation & Recommendations Engine
+        {
+          section: '04 · AI Remediation',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">AI-Driven Remediation</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">Prioritized Optimization &amp; Security Fixes</h2>
+                <p class="text-[#5a6b82] mt-1">Every recommendation pairs quantified impact (savings or risk reduction) with confidence scores and affected assets.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="aws-card p-4 border-l-4 border-l-[#16a34a]">
+                  <div class="text-xs font-mono font-bold text-[#16a34a]">STORAGE CLEANUP</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Snapshot &amp; Delete Orphan EBS</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Creates a final safety snapshot before removing unattached block volumes.</p>
+                </div>
+                <div class="aws-card p-4 border-l-4 border-l-[#1d4ed8]">
+                  <div class="text-xs font-mono font-bold text-[#1d4ed8]">RIGHTSIZING</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Downsize Underutilized EC2</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Matches instance tiers to observed 0%–15% CPU utilization profiles.</p>
+                </div>
+                <div class="aws-card p-4 border-l-4 border-l-[#dc2626]">
+                  <div class="text-xs font-mono font-bold text-[#dc2626]">SECURITY HARDENING</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Rotate Credentials &amp; Audit Drift</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Guides operators through disabling compromised IAM keys and reviewing security group changes.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 15: Incident Simulation & GameDay Readiness
+        {
+          section: '04 · Incident Simulation',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Controlled Simulation</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">Rehearsing Incidents End-to-End</h2>
+                <p class="text-[#5a6b82] mt-1">Simulations run through the exact same correlation, scoring, explanation, and persistence pipeline as live AWS incidents.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="aws-tint-card p-4">
+                  <div class="text-xs font-mono font-bold text-[#dc2626]">HIGH · RISK SCORE 68</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">IAM Credential Breach</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Injects suspicious principal activity (<code class="font-mono">sim_alert_iam_breach</code>) and generates credential rotation actions.</p>
+                </div>
+                <div class="aws-tint-card p-4">
+                  <div class="text-xs font-mono font-bold text-[#d97706]">MEDIUM · RISK SCORE 54</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Resource Waste Surge</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Simulates unscheduled compute/storage sprawl and validates FinOps savings attribution.</p>
+                </div>
+                <div class="aws-tint-card p-4">
+                  <div class="text-xs font-mono font-bold text-[#1d4ed8]">MEDIUM · RISK SCORE 51</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Automated Bot Traffic</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1">Simulates high bot request share to verify Traffic page analytics and anomaly weighting.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 16: UX & Design System Philosophy
+        {
+          section: '05 · Design System',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-6 space-y-4">
+                <span class="pill-tag">Frontend Architecture</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a]">React + Vite with Unified API Adapters</h2>
+                <p class="text-[#5a6b82] leading-relaxed">A single adapter contract translates <code class="text-xs font-mono text-[#1d4ed8]">/api/v1</code> responses for all five pages, with 15-second request timeouts, timezone-safe UTC formatting, and formula-injection-safe CSV exports.</p>
+                <div class="grid grid-cols-2 gap-3 text-xs font-mono text-[#0f294a]">
+                  <div class="aws-card p-3 flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-[#16a34a]"></span><span>94 Backend Tests</span></div>
+                  <div class="aws-card p-3 flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-[#1d4ed8]"></span><span>11 Frontend Tests</span></div>
+                  <div class="aws-card p-3 flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-[#0d9488]"></span><span>3 Timezones Tested</span></div>
+                  <div class="aws-card p-3 flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-[#d97706]"></span><span>15s Timeout Guard</span></div>
+                </div>
+              </div>
+              <div class="lg:col-span-6">
+                ${svgBox('0 0 460 220', 'h-52', `
+                  <rect x="10" y="10" width="440" height="200" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+                  <rect x="26" y="26" width="408" height="34" rx="8" fill="#eef4fa" stroke="#d5e3f2"/>
+                  <text x="40" y="47" fill="#0f294a" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">AWSENSE // SHARED CONTRACT &amp; ADAPTER LAYER</text>
+                  <rect x="26" y="74" width="126" height="116" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <text x="38" y="96" fill="#5a6b82" font-size="10" font-weight="600">DATA SOURCE</text>
+                  <text x="38" y="124" fill="#0d9488" font-size="18" font-weight="800">LIVE / MOCK</text>
+                  <text x="38" y="148" fill="#16a34a" font-size="10" font-weight="600">Zero UI divergence</text>
+
+                  <rect x="164" y="74" width="270" height="116" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <text x="178" y="96" fill="#5a6b82" font-size="10" font-weight="600">FRONTEND HARDENING</text>
+                  <text x="178" y="120" fill="#0f294a" font-size="11.5" font-weight="600">• Plain-English API error banners</text>
+                  <text x="178" y="142" fill="#0f294a" font-size="11.5" font-weight="600">• Long ARN / resource ID wrapping</text>
+                  <text x="178" y="166" fill="#1d4ed8" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="600">Sanitized CSV export on Resources</text>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 17: Navigation & Information Architecture
+        {
+          section: '05 · Navigation',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Information Architecture</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-[#0f294a] mt-2">Five Focused Views + Global Simulation Drawer</h2>
+                <p class="text-[#5a6b82] mt-1">Consistent sidebar navigation paired with live account status, manual refresh, and incident simulation on every screen.</p>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center">
+                <div class="aws-tint-card p-4"><div class="text-xs font-mono font-bold text-[#1d4ed8]">01</div><div class="font-bold text-sm text-[#0f294a] mt-1">Overview</div></div>
+                <div class="aws-tint-card p-4"><div class="text-xs font-mono font-bold text-[#1d4ed8]">02</div><div class="font-bold text-sm text-[#0f294a] mt-1">Resources</div></div>
+                <div class="aws-tint-card p-4"><div class="text-xs font-mono font-bold text-[#dc2626]">03</div><div class="font-bold text-sm text-[#0f294a] mt-1">Security</div></div>
+                <div class="aws-tint-card p-4"><div class="text-xs font-mono font-bold text-[#0d9488]">04</div><div class="font-bold text-sm text-[#0f294a] mt-1">Traffic</div></div>
+                <div class="aws-tint-card p-4"><div class="text-xs font-mono font-bold text-[#16a34a]">05</div><div class="font-bold text-sm text-[#0f294a] mt-1">Recommendations</div></div>
+                <div class="aws-tint-card p-4"><div class="text-xs font-mono font-bold text-[#0f294a]">06</div><div class="font-bold text-sm text-[#0f294a] mt-1">Simulate Drawer</div></div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 18: Page Tour — Executive Dashboard (08_App_Overview.jpg)
+        {
+          section: '06 · Page Tour',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div class="lg:col-span-4 space-y-3">
+                <span class="pill-tag">Page Tour · 01</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0f294a]">Overview Dashboard</h2>
+                <p class="text-sm text-[#5a6b82] leading-relaxed">Live telemetry on Account <code class="text-xs font-mono text-[#1d4ed8]">3216-5941-8290</code> across <code class="text-xs font-mono">eu-north-1</code> and <code class="text-xs font-mono">us-east-1</code>.</p>
+                <ul class="space-y-1.5 text-xs text-[#5a6b82]">
+                  <li>• <strong class="text-[#0f294a]">Cloud health 18/100:</strong> Reflects planted demo issues (0% CPU idle instances &amp; 2 high-severity alerts).</li>
+                  <li>• <strong class="text-[#0f294a]">$8/mo savings:</strong> Aggregated directly from pending Recommendations.</li>
+                  <li>• <strong class="text-[#0f294a]">Simulate Incident:</strong> Accessible in the top-right bar on every page.</li>
+                </ul>
+              </div>
+              <div class="lg:col-span-8">
+                ${appScreenFrame('08_App_Overview.jpg', 'Overview on live AWS account 3216-5941-8290: Cloud health 18/100, 2 High alerts, $8 monthly savings, and 30-day Cost/CPU chart.', `
+                  <div class="grid grid-cols-12 gap-2.5">
+                    <div class="col-span-3 bg-[#0f161f] border border-[#1e293b] rounded-lg p-2 space-y-1 text-[10px]">
+                      <div class="font-bold text-white px-1.5 py-1 text-xs">AWSense</div>
+                      <div class="bg-[#1e293b] text-white font-semibold px-2 py-1 rounded">⊞ Overview</div>
+                      <div class="text-[#94a3b8] px-2 py-1">⊟ Resources</div>
+                      <div class="text-[#94a3b8] px-2 py-1">⊘ Security</div>
+                      <div class="text-[#94a3b8] px-2 py-1">∿ Traffic</div>
+                      <div class="text-[#94a3b8] px-2 py-1">💡 Recommendations</div>
+                    </div>
+                    <div class="col-span-9 space-y-2.5">
+                      <div class="grid grid-cols-4 gap-2">
+                        <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2">
+                          <div class="text-[9px] text-[#94a3b8]">Cloud health</div>
+                          <div class="text-base font-extrabold text-white mt-0.5">18/100</div>
+                          <div class="text-[8.5px] text-[#64748b]">Latest avg CPU: 0%</div>
+                        </div>
+                        <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2">
+                          <div class="text-[9px] text-[#94a3b8]">Active alerts</div>
+                          <div class="text-base font-extrabold text-white mt-0.5">2</div>
+                          <div class="text-[8.5px] text-[#64748b]">0 critical, 2 high</div>
+                        </div>
+                        <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2">
+                          <div class="text-[9px] text-[#94a3b8]">Monthly savings</div>
+                          <div class="text-base font-extrabold text-[#10b981] mt-0.5">$8</div>
+                          <div class="text-[8.5px] text-[#64748b]">Available now</div>
+                        </div>
+                        <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2">
+                          <div class="text-[9px] text-[#94a3b8]">Risk level</div>
+                          <div class="text-base font-extrabold text-[#f97316] mt-0.5">High</div>
+                          <div class="text-[8.5px] text-[#64748b]">2 active at severity</div>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-12 gap-2">
+                        <div class="col-span-8 bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                          <div class="text-[10px] font-bold text-white mb-2">Daily cost and CPU, last 30 days</div>
+                          <svg viewBox="0 0 260 85" class="w-full h-20">
+                            <line x1="24" y1="12" x2="248" y2="12" stroke="#1e293b" stroke-width="1"/>
+                            <line x1="24" y1="32" x2="248" y2="32" stroke="#1e293b" stroke-width="1"/>
+                            <line x1="24" y1="52" x2="248" y2="52" stroke="#1e293b" stroke-width="1"/>
+                            <line x1="24" y1="70" x2="248" y2="70" stroke="#38bdf8" stroke-width="1.5"/>
+                            <line x1="24" y1="71" x2="248" y2="71" stroke="#f97316" stroke-width="1.5"/>
+                            <text x="4" y="15" fill="#64748b" font-size="7">$4</text>
+                            <text x="4" y="55" fill="#64748b" font-size="7">$2</text>
+                            <text x="4" y="73" fill="#64748b" font-size="7">$0</text>
+                            <text x="24" y="82" fill="#94a3b8" font-size="7">Dec 3</text>
+                            <text x="135" y="82" text-anchor="middle" fill="#38bdf8" font-size="7">● Cost   ● Expected cost   ● Avg CPU</text>
+                          </svg>
+                        </div>
+                        <div class="col-span-4 bg-[#111923] border border-[#1e293b] rounded-lg p-2.5 space-y-1.5 text-[9.5px]">
+                          <div class="font-bold text-white">Alerts by severity</div>
+                          <div><div class="flex justify-between text-[#94a3b8]"><span>Critical</span><span class="text-[#ef4444]">0</span></div><div class="h-1 bg-[#1e293b] rounded mt-0.5"></div></div>
+                          <div><div class="flex justify-between text-[#94a3b8]"><span>High</span><span class="text-[#f97316] font-bold">2</span></div><div class="h-1.5 bg-[#f97316] rounded mt-0.5"></div></div>
+                          <div><div class="flex justify-between text-[#94a3b8]"><span>Medium</span><span class="text-[#eab308]">0</span></div><div class="h-1 bg-[#1e293b] rounded mt-0.5"></div></div>
+                          <div><div class="flex justify-between text-[#94a3b8]"><span>Low</span><span class="text-[#10b981]">0</span></div><div class="h-1 bg-[#1e293b] rounded mt-0.5"></div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 19: Deep Dive — Compute & Cost Metrics
+        {
+          section: '06 · Deep Dive',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Resource &amp; Spend Telemetry</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a] mt-2">Connecting Utilization to Cloud Spend</h2>
+                <p class="text-[#5a6b82] mt-1">High-cost instances with persistently low CPU or network utilization reveal prime candidates for rightsizing or scheduling.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#1d4ed8]">METRIC CORRELATION</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">CPU vs. Instance Cost</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Identifies oversized general-purpose or memory instances running below 15% average load.</p>
+                </div>
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#0d9488]">SCHEDULED IDLE</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Non-Prod Environments</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Highlights staging or dev workloads running 24/7 outside active engineering hours.</p>
+                </div>
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#0f294a]">STORAGE HYGIENE</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Snapshots &amp; Volumes</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Tracks unattached volumes and aged snapshots contributing to steady baseline spend.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 20: Filtering, Search & Drilldowns
+        {
+          section: '06 · Workflow',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Interactive Ergonomics</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a] mt-2">Fast Filtering Across Accounts, Regions &amp; Risk</h2>
+                <p class="text-[#5a6b82] mt-1">Slice large inventories by environment, service type, severity, or search query without losing operational context.</p>
+              </div>
+              <div class="aws-tint-card p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8] mb-1">BY REGION</div>
+                  <p class="text-[#5a6b82]">eu-north-1, us-east-1, and multi-region inventory rollups.</p>
+                </div>
+                <div>
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8] mb-1">BY SERVICE</div>
+                  <p class="text-[#5a6b82]">EC2, EBS, RDS, and S3 resource groupings.</p>
+                </div>
+                <div>
+                  <div class="font-mono text-xs font-bold text-[#0d9488] mb-1">BY BACKUP POSTURE</div>
+                  <p class="text-[#5a6b82]">One-click "Backup Gaps Only" toggle to isolate unprotected assets.</p>
+                </div>
+                <div>
+                  <div class="font-mono text-xs font-bold text-[#0f294a] mb-1">BY KEYWORD</div>
+                  <p class="text-[#5a6b82]">Instant matching across resource IDs, names, and regions.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 21: Page Tour — Resources (09_App_Resources.jpg)
+        {
+          section: '06 · Page Tour',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div class="lg:col-span-4 space-y-3">
+                <span class="pill-tag">Page Tour · 02</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0f294a]">Resources Inventory</h2>
+                <p class="text-sm text-[#5a6b82] leading-relaxed">Inventories all 7 live assets in <code class="text-xs font-mono">eu-north-1</code> with CPU telemetry, backup posture badges, estimated monthly costs, and hygiene findings.</p>
+                <div class="aws-tint-card p-3 text-xs text-[#0f294a] space-y-1">
+                  <div class="font-bold text-[#d97706]">⚠ Backup Gap Banner</div>
+                  <p class="text-[#5a6b82]">Flags <strong>awsense-demo-untagged</strong> and <strong>awsense-demo-orphan</strong> before modification or deletion, plus one-click <strong>Backup Gaps Only</strong> &amp; <strong>Export CSV</strong>.</p>
+                </div>
+              </div>
+              <div class="lg:col-span-8">
+                ${appScreenFrame('09_App_Resources.jpg', 'Resources inventory (7 assets): EC2, EBS, and S3 with backup status badges, estimated monthly cost, and hygiene findings.', `
+                  <div class="space-y-2 text-[10px]">
+                    <div class="bg-[#291d16] border border-[#7c2d12] text-[#fed7aa] px-3 py-1.5 rounded-lg flex items-center gap-2">
+                      <span>⚠</span>
+                      <span>2 resources have a backup gap. Back them up before changing or deleting them.</span>
+                    </div>
+                    <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                      <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b border-[#1e293b]">
+                        <span class="font-bold text-white text-xs">Resource inventory (7)</span>
+                        <div class="flex gap-1.5 text-[9px]">
+                          <span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-[#94a3b8]">All types ▾</span>
+                          <span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-[#cbd5e1]">🛡 Backup Gaps Only</span>
+                          <span class="px-2 py-0.5 rounded bg-[#0f172a] border border-[#334155] text-[#cbd5e1]">⬇ Export CSV</span>
+                        </div>
+                      </div>
+                      <table class="w-full text-left border-collapse mt-1.5">
+                        <thead>
+                          <tr class="text-[#64748b] border-b border-[#1e293b] text-[9px]">
+                            <th class="py-1">Resource</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>CPU</th>
+                            <th>Backup</th>
+                            <th>Cost</th>
+                            <th>Finding</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#1e293b]/70 text-[9.5px]">
+                          <tr>
+                            <td class="py-1.5"><div class="font-bold text-white">awsense-demo-tagged</div><div class="text-[8px] font-mono text-[#64748b]">i-07fb8efd7a162f0ad</div></td>
+                            <td>EC2</td>
+                            <td class="text-[#10b981]">running</td>
+                            <td>0%</td>
+                            <td><span class="px-1.5 py-0.5 rounded-full bg-[#064e3b]/60 text-[#34d399] text-[8px]">Protected</span></td>
+                            <td class="font-bold text-white">$8</td>
+                            <td class="text-[#94a3b8]">Underutilized: 0% avg CPU</td>
+                          </tr>
+                          <tr>
+                            <td class="py-1.5"><div class="font-bold text-white">awsense-demo-untagged</div><div class="text-[8px] font-mono text-[#64748b]">i-0ac2bec6b21bc1f39</div></td>
+                            <td>EC2</td>
+                            <td class="text-[#10b981]">running</td>
+                            <td>0%</td>
+                            <td><span class="px-1.5 py-0.5 rounded-full bg-[#7f1d1d]/60 text-[#fca5a5] text-[8px]">No recent backup</span></td>
+                            <td class="font-bold text-white">$8</td>
+                            <td class="text-[#94a3b8]">No recent backup or snapshot</td>
+                          </tr>
+                          <tr>
+                            <td class="py-1.5"><div class="font-bold text-white">vol-01ae935fbdd81fe00</div><div class="text-[8px] font-mono text-[#64748b]">eu-north-1</div></td>
+                            <td>EBS</td>
+                            <td class="text-[#10b981]">in-use</td>
+                            <td>n/a</td>
+                            <td><span class="px-1.5 py-0.5 rounded-full bg-[#064e3b]/60 text-[#34d399] text-[8px]">Protected</span></td>
+                            <td class="font-bold text-white">$1</td>
+                            <td class="text-[#64748b]">—</td>
+                          </tr>
+                          <tr>
+                            <td class="py-1.5"><div class="font-bold text-white">awsense-demo-orphan</div><div class="text-[8px] font-mono text-[#64748b]">vol-0ca4f06787a251b78</div></td>
+                            <td>EBS</td>
+                            <td class="text-[#38bdf8]">available</td>
+                            <td>n/a</td>
+                            <td><span class="px-1.5 py-0.5 rounded-full bg-[#7f1d1d]/60 text-[#fca5a5] text-[8px]">No recent backup</span></td>
+                            <td class="font-bold text-white">$1</td>
+                            <td class="text-[#94a3b8]">No recent backup or snapshot</td>
+                          </tr>
+                          <tr>
+                            <td class="py-1.5"><div class="font-bold text-white">awsense-demo-321659418290</div><div class="text-[8px] font-mono text-[#64748b]">S3 Bucket</div></td>
+                            <td>S3</td>
+                            <td class="text-[#10b981]">active</td>
+                            <td>n/a</td>
+                            <td><span class="px-1.5 py-0.5 rounded-full bg-[#1e293b] text-[#94a3b8] text-[8px]">Not applicable</span></td>
+                            <td class="font-bold text-white">$0</td>
+                            <td class="text-[#64748b]">—</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 22: Page Tour — Security (10_App_Security.jpg)
+        {
+          section: '06 · Page Tour',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div class="lg:col-span-4 space-y-3">
+                <span class="pill-tag">Page Tour · 03</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0f294a]">Security &amp; Correlated Incidents</h2>
+                <p class="text-sm text-[#5a6b82] leading-relaxed">Clusters related CloudTrail events and resource impacts into prioritized incidents with transparent 5-factor risk scoring and AI incident summaries.</p>
+                <ul class="space-y-1.5 text-xs text-[#5a6b82]">
+                  <li>• <strong class="text-[#0f294a]">alert_inc_0001 (Score 82 · High):</strong> Real CloudTrail-correlated IAM activity on <code class="text-xs font-mono">eu-north-1</code>.</li>
+                  <li>• <strong class="text-[#0f294a]">sim_alert_iam_breach (Score 68 · High):</strong> Simulated IAM breach alert validated in the same queue.</li>
+                  <li>• <strong class="text-[#0f294a]">Lifecycle Controls:</strong> Investigating, Resolve, and Dismiss actions.</li>
+                </ul>
+              </div>
+              <div class="lg:col-span-8">
+                ${appScreenFrame('10_App_Security.jpg', 'Security view: Correlated incident alert_inc_0001 (Risk score 82), 5-factor weight breakdown, and AI incident summary.', `
+                  <div class="grid grid-cols-12 gap-2.5 text-[10px]">
+                    <div class="col-span-4 space-y-2">
+                      <div class="bg-[#111923] border border-[#38bdf8] rounded-lg p-2.5">
+                        <div class="flex justify-between items-center mb-1">
+                          <span class="px-1.5 py-0.5 rounded bg-[#7c2d12]/60 text-[#fdba74] text-[8.5px] font-bold">High</span>
+                          <span class="text-[#f97316] font-extrabold text-xs">82</span>
+                        </div>
+                        <div class="font-bold text-white leading-snug">Suspicious IAM activity correlated with compute/cost surge (eu-north-1)</div>
+                        <div class="text-[8.5px] text-[#64748b] font-mono mt-1">alert_inc_0001 · open · 21:07 UTC</div>
+                      </div>
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                        <div class="flex justify-between items-center mb-1">
+                          <span class="px-1.5 py-0.5 rounded bg-[#7c2d12]/60 text-[#fdba74] text-[8.5px] font-bold">High</span>
+                          <span class="text-[#f97316] font-extrabold text-xs">68</span>
+                        </div>
+                        <div class="font-bold text-white leading-snug">Potential IAM Security Breach</div>
+                        <div class="text-[8.5px] text-[#64748b] font-mono mt-1">sim_alert_iam_breach · open · 22:32 UTC</div>
+                      </div>
+                    </div>
+
+                    <div class="col-span-8 space-y-2">
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5 space-y-2">
+                        <div class="flex justify-between items-center">
+                          <span class="font-mono text-[#94a3b8] font-bold">alert_inc_0001</span>
+                          <span class="px-2 py-0.5 rounded-full bg-[#7f1d1d]/60 text-[#fca5a5] text-[8.5px]">Open</span>
+                        </div>
+                        <div class="font-bold text-white text-xs leading-snug">Suspicious IAM activity correlated with compute/cost surge (eu-north-1)</div>
+                        <div class="flex gap-1.5 text-[9px]">
+                          <span class="px-2 py-0.5 rounded bg-[#1e293b] text-white">Investigating</span>
+                          <span class="px-2 py-0.5 rounded bg-[#1e293b] text-white">Resolve</span>
+                          <span class="px-2 py-0.5 rounded bg-[#1e293b] text-white">Dismiss</span>
+                        </div>
+                        <div class="grid grid-cols-12 gap-2 pt-1 items-center">
+                          <div class="col-span-4">
+                            <div class="text-[8.5px] text-[#94a3b8]">Risk score</div>
+                            <div class="text-2xl font-extrabold text-[#f97316]">82</div>
+                            <span class="px-1.5 py-0.5 rounded bg-[#7c2d12]/60 text-[#fdba74] text-[8px] font-bold">High</span>
+                          </div>
+                          <div class="col-span-8 space-y-1 text-[8.5px]">
+                            <div><div class="flex justify-between text-[#94a3b8]"><span>Behavior anomaly (ML) (30%)</span><span>0</span></div><div class="h-1 bg-[#1e293b] rounded"></div></div>
+                            <div><div class="flex justify-between text-[#cbd5e1]"><span>IAM risk (weight 25%)</span><span class="font-bold">83</span></div><div class="h-1 bg-[#f97316] rounded w-5/6"></div></div>
+                            <div><div class="flex justify-between text-[#cbd5e1]"><span>Resource impact (weight 20%)</span><span class="font-bold">80</span></div><div class="h-1 bg-[#f97316] rounded w-4/5"></div></div>
+                            <div><div class="flex justify-between text-[#94a3b8]"><span>Cost impact (15%)</span><span>0</span></div><div class="h-1 bg-[#1e293b] rounded"></div></div>
+                            <div><div class="flex justify-between text-[#94a3b8]"><span>Traffic anomaly (10%)</span><span>0</span></div><div class="h-1 bg-[#1e293b] rounded"></div></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                        <div class="font-bold text-white mb-1">AI incident summary</div>
+                        <p class="text-[8.5px] text-[#94a3b8] font-mono leading-relaxed">
+                          Correlated 2 signals in eu-north-1 involving 04184468-f0a1-7050-66d9-c921bc18bdb9 and resource scope vpc-0392c06dd7376ee29, i-07fb8efd7a162f0ad, i-0ac2bec6b21bc1f39: 2 CloudTrail event(s), 0 metric spike(s), and +$0.00 billing.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 23: Page Tour — Alerts & Evidence Inspection
+        {
+          section: '06 · Page Tour',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-5 space-y-3">
+                <span class="pill-tag">Page Tour · 04</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a]">Incident Evidence &amp; Lifecycle</h2>
+                <p class="text-sm text-[#5a6b82] leading-relaxed">Every correlated incident retains its raw CloudTrail events, affected VPC/EC2/ENI identifiers, and audit trail for analyst verification.</p>
+                <div class="aws-tint-card p-3.5 text-xs text-[#5a6b82] space-y-1">
+                  <div><strong class="text-[#0f294a]">Lifecycle States:</strong> Open → Investigating → Resolved / Dismissed</div>
+                  <div><strong class="text-[#1d4ed8]">Shared Scoring:</strong> Identical risk scores across Overview and Security</div>
+                </div>
+              </div>
+              <div class="lg:col-span-7">
+                ${svgBox('0 0 540 240', 'h-56', `
+                  <rect x="10" y="10" width="520" height="220" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+                  <text x="26" y="36" fill="#0f294a" font-size="12" font-weight="700">Correlated Incident Evidence Trail</text>
+                  <text x="415" y="36" fill="#1d4ed8" font-size="10" font-family="JetBrains Mono, monospace" font-weight="600">60-Min Window</text>
+
+                  <rect x="26" y="52" width="488" height="48" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+                  <circle cx="44" cy="76" r="5" fill="#dc2626"/>
+                  <text x="60" y="72" fill="#0f294a" font-size="11" font-weight="700">alert_inc_0001 · IAM + Resource Scope Correlation (Score: 82)</text>
+                  <text x="60" y="89" fill="#5a6b82" font-size="10">eu-north-1 · 21:07 UTC · Status: OPEN</text>
+
+                  <rect x="26" y="108" width="488" height="48" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+                  <circle cx="44" cy="132" r="5" fill="#d97706"/>
+                  <text x="60" y="128" fill="#0f294a" font-size="11" font-weight="700">sim_alert_iam_breach · Potential IAM Security Breach (Score: 68)</text>
+                  <text x="60" y="145" fill="#5a6b82" font-size="10">i-sim-iam-001 · 22:32 UTC · Status: OPEN</text>
+
+                  <rect x="26" y="164" width="488" height="46" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <circle cx="44" cy="187" r="5" fill="#16a34a"/>
+                  <text x="60" y="191" fill="#5a6b82" font-size="11" font-weight="600">Linked Remediation: 2 Security Recommendations generated automatically</text>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 24: Page Tour — Traffic (11_App_Traffic.jpg)
+        {
+          section: '06 · Page Tour',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div class="lg:col-span-4 space-y-3">
+                <span class="pill-tag">Page Tour · 05</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0f294a]">Traffic &amp; Bot Analytics</h2>
+                <p class="text-sm text-[#5a6b82] leading-relaxed">Tracks 24-hour request volume, automated bot share, and extra compute cost caused by bot load via ALB and WAF CloudWatch metrics.</p>
+                <div class="aws-tint-card p-3 text-xs text-[#0f294a] space-y-1">
+                  <div class="font-bold text-[#1d4ed8]">Honesty by Design</div>
+                  <p class="text-[#5a6b82]">Because the validation account has no ALB or WAF deployed, AWSense reports an honest <strong>0 requests</strong>, <strong>0% bot share</strong>, and <strong>$0 extra cost</strong> instead of fabricating traffic.</p>
+                </div>
+              </div>
+              <div class="lg:col-span-8">
+                ${appScreenFrame('11_App_Traffic.jpg', 'Traffic view on live account without ALB/WAF: honest 0 requests in 24 hours, 0% share from bots, and $0 extra cost.', `
+                  <div class="space-y-2.5 text-[10px]">
+                    <div class="grid grid-cols-3 gap-2.5">
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                        <div class="text-[9px] text-[#94a3b8]">Requests in 24 hours</div>
+                        <div class="text-xl font-extrabold text-white mt-0.5">0</div>
+                        <div class="text-[8.5px] text-[#64748b] mt-0.5">No ALB/WAF telemetry</div>
+                      </div>
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                        <div class="text-[9px] text-[#94a3b8]">Share from bots</div>
+                        <div class="text-xl font-extrabold text-[#f97316] mt-0.5">0%</div>
+                        <div class="text-[8.5px] text-[#64748b] mt-0.5">0 flagged endpoints</div>
+                      </div>
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                        <div class="text-[9px] text-[#94a3b8]">Extra cost from bot load</div>
+                        <div class="text-xl font-extrabold text-[#ef4444] mt-0.5">$0</div>
+                        <div class="text-[8.5px] text-[#64748b] mt-0.5">No extra cost reported</div>
+                      </div>
+                    </div>
+                    <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2.5">
+                      <div class="font-bold text-white mb-2">Request volume against CPU and cost</div>
+                      <svg viewBox="0 0 360 88" class="w-full h-20">
+                        <line x1="16" y1="14" x2="344" y2="14" stroke="#1e293b" stroke-width="1"/>
+                        <line x1="16" y1="42" x2="344" y2="42" stroke="#1e293b" stroke-width="1"/>
+                        <line x1="16" y1="70" x2="344" y2="70" stroke="#1e293b" stroke-width="1"/>
+                        <text x="180" y="83" text-anchor="middle" fill="#38bdf8" font-size="8">● Requests per hour    ● CPU %    ● Cost per hour ($)</text>
+                      </svg>
+                    </div>
+                    <div class="bg-[#111923] border border-[#1e293b] rounded-lg px-2.5 py-2 flex justify-between items-center">
+                      <span class="font-bold text-white">Endpoint patterns</span>
+                      <span class="text-[9px] text-[#64748b] font-mono">0 endpoints observed</span>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 25: Page Tour — Recommendations (12_App_Recommendations.jpg)
+        {
+          section: '06 · Page Tour',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <div class="lg:col-span-4 space-y-3">
+                <span class="pill-tag">Page Tour · 06</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#0f294a]">Actionable Recommendations</h2>
+                <p class="text-sm text-[#5a6b82] leading-relaxed">Turns audit findings and correlated alerts into 5 pending actions worth <strong class="text-[#16a34a]">$8/month</strong>, each with confidence scores and human-in-the-loop approval.</p>
+                <ul class="space-y-1.5 text-xs text-[#5a6b82]">
+                  <li>• <strong class="text-[#dc2626]">Security Actions (2):</strong> Labelled <em>Risk reduction</em> (90% confidence)—never disguised as dollar savings.</li>
+                  <li>• <strong class="text-[#1d4ed8]">Cost Actions (3):</strong> Downsize <code class="text-xs font-mono">t3.micro</code> instances ($4/mo each) and snapshot/delete orphan EBS volume ($1/mo).</li>
+                </ul>
+              </div>
+              <div class="lg:col-span-8">
+                ${appScreenFrame('12_App_Recommendations.jpg', 'Recommendations page: 5 pending actions (2 Security risk reductions + 3 Cost optimizations) with Approve/Dismiss controls.', `
+                  <div class="space-y-2 text-[9.5px]">
+                    <div class="text-[#cbd5e1] text-[10px]">5 pending, worth <span class="text-[#10b981] font-bold">$8</span> a month.</div>
+                    <div class="grid grid-cols-3 gap-2">
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2 flex flex-col justify-between space-y-1.5">
+                        <div>
+                          <span class="px-1.5 py-0.5 rounded-full bg-[#7f1d1d]/60 text-[#fca5a5] text-[8px] font-bold">Security</span>
+                          <div class="font-bold text-white mt-1 leading-tight">Secure suspicious IAM credentials</div>
+                          <div class="text-[8px] font-mono text-[#64748b] mt-0.5">i-sim-iam-001</div>
+                          <p class="text-[8.5px] text-[#94a3b8] mt-1">Disable or rotate credentials for suspicious principals.</p>
+                        </div>
+                        <div class="space-y-1">
+                          <div class="flex justify-between text-[8px] text-[#94a3b8]"><span>Est. savings</span><span>Confidence</span></div>
+                          <div class="flex justify-between font-bold text-white text-[9px]"><span>Risk reduction</span><span>90%</span></div>
+                          <div class="grid grid-cols-2 gap-1 pt-0.5 text-center font-bold text-[8.5px]">
+                            <span class="bg-[#60a5fa] text-[#0f172a] py-0.5 rounded">Approve</span>
+                            <span class="bg-[#1e293b] text-white py-0.5 rounded">Dismiss</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2 flex flex-col justify-between space-y-1.5">
+                        <div>
+                          <span class="px-1.5 py-0.5 rounded-full bg-[#7f1d1d]/60 text-[#fca5a5] text-[8px] font-bold">Security</span>
+                          <div class="font-bold text-white mt-1 leading-tight">Review unauthorized infrastructure changes</div>
+                          <div class="text-[8px] font-mono text-[#64748b] mt-0.5">i-sim-iam-001</div>
+                          <p class="text-[8.5px] text-[#94a3b8] mt-1">Investigate unexpected security group and EC2 changes.</p>
+                        </div>
+                        <div class="space-y-1">
+                          <div class="flex justify-between text-[8px] text-[#94a3b8]"><span>Est. savings</span><span>Confidence</span></div>
+                          <div class="flex justify-between font-bold text-white text-[9px]"><span>Risk reduction</span><span>90%</span></div>
+                          <div class="grid grid-cols-2 gap-1 pt-0.5 text-center font-bold text-[8.5px]">
+                            <span class="bg-[#60a5fa] text-[#0f172a] py-0.5 rounded">Approve</span>
+                            <span class="bg-[#1e293b] text-white py-0.5 rounded">Dismiss</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2 flex flex-col justify-between space-y-1.5">
+                        <div>
+                          <span class="px-1.5 py-0.5 rounded-full bg-[#1e3a8a]/70 text-[#93c5fd] text-[8px] font-bold">Cost</span>
+                          <div class="font-bold text-white mt-1 leading-tight">Downsize underutilized EC2 (untagged)</div>
+                          <div class="text-[8px] font-mono text-[#64748b] mt-0.5">i-0ac2bec6b21bc1f39</div>
+                          <p class="text-[8.5px] text-[#94a3b8] mt-1">Resize from t3.micro to a smaller tier.</p>
+                        </div>
+                        <div class="space-y-1">
+                          <div class="flex justify-between text-[8px] text-[#94a3b8]"><span>Est. savings</span><span>Confidence</span></div>
+                          <div class="flex justify-between font-bold text-white text-[9px]"><span>$4/mo</span><span>90%</span></div>
+                          <div class="grid grid-cols-2 gap-1 pt-0.5 text-center font-bold text-[8.5px]">
+                            <span class="bg-[#60a5fa] text-[#0f172a] py-0.5 rounded">Approve</span>
+                            <span class="bg-[#1e293b] text-white py-0.5 rounded">Dismiss</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2 flex items-center justify-between">
+                        <div>
+                          <span class="px-1.5 py-0.5 rounded-full bg-[#1e3a8a]/70 text-[#93c5fd] text-[8px] font-bold">Cost</span>
+                          <span class="font-bold text-white ml-1">Downsize EC2 (awsense-demo-tagged)</span>
+                          <div class="text-[8px] font-mono text-[#64748b]">i-07fb8efd7a162f0ad · t3.micro</div>
+                        </div>
+                        <div class="text-right font-bold text-white">$4/mo <span class="text-[#94a3b8] font-normal">· 90%</span></div>
+                      </div>
+                      <div class="bg-[#111923] border border-[#1e293b] rounded-lg p-2 flex items-center justify-between">
+                        <div>
+                          <span class="px-1.5 py-0.5 rounded-full bg-[#1e3a8a]/70 text-[#93c5fd] text-[8px] font-bold">Cost</span>
+                          <span class="font-bold text-white ml-1">Snapshot &amp; delete orphan EBS</span>
+                          <div class="text-[8px] font-mono text-[#64748b]">vol-0ca4f06787a251b78</div>
+                        </div>
+                        <div class="text-right font-bold text-white">$1/mo <span class="text-[#94a3b8] font-normal">· 90%</span></div>
+                      </div>
+                    </div>
+                  </div>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 26: Page Tour — Incident Simulation
+        {
+          section: '06 · Page Tour',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-5 space-y-3">
+                <span class="pill-tag">Page Tour · 07</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a]">Incident Simulation Sandbox</h2>
+                <p class="text-sm text-[#5a6b82] leading-relaxed">Lets teams trigger controlled incident scenarios—such as IAM credential breaches, resource waste, or bot traffic—to observe alert firing and runbook response.</p>
+                <p class="text-xs text-[#5a6b82]">Engineered for safe GameDay training and threshold validation without mutating live AWS infrastructure.</p>
+              </div>
+              <div class="lg:col-span-7">
+                ${svgBox('0 0 540 240', 'h-56', `
+                  <rect x="10" y="10" width="520" height="220" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
+                  <text x="26" y="36" fill="#0f294a" font-size="12" font-weight="700">Simulation Scenario Runner</text>
+                  <rect x="392" y="20" width="122" height="24" rx="6" fill="#eef4fa" stroke="#1d4ed8"/>
+                  <text x="453" y="36" text-anchor="middle" fill="#1d4ed8" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">SAFE MODE: ON</text>
+
+                  <rect x="26" y="54" width="234" height="156" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <text x="40" y="76" fill="#1d4ed8" font-size="11" font-weight="700">Select Scenario</text>
+                  <rect x="40" y="88" width="206" height="30" rx="6" fill="#eef4fa" stroke="#1d4ed8"/>
+                  <text x="50" y="107" fill="#0f294a" font-size="10" font-weight="700">1. IAM Credential Breach (68)</text>
+                  <rect x="40" y="126" width="206" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+                  <text x="50" y="145" fill="#5a6b82" font-size="10">2. Resource Waste Surge (54)</text>
+                  <rect x="40" y="164" width="206" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+                  <text x="50" y="183" fill="#5a6b82" font-size="10">3. Automated Bot Traffic (51)</text>
+
+                  <rect x="274" y="54" width="240" height="156" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+                  <text x="288" y="76" fill="#0d9488" font-size="11" font-weight="700">Pipeline Execution Flow</text>
+                  <text x="288" y="102" fill="#0f294a" font-size="10">1. Synthetic telemetry injected</text>
+                  <text x="288" y="126" fill="#d97706" font-size="10" font-weight="600">2. Correlator clusters signals</text>
+                  <text x="288" y="150" fill="#1d4ed8" font-size="10" font-weight="600">3. Shared score_risk() evaluates</text>
+                  <text x="288" y="174" fill="#16a34a" font-size="10" font-weight="600">4. Alert + Recommendations persisted</text>
+                `)}
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 27: Testing & Live AWS Validation + Cost Explorer Honesty Story
+        {
+          section: '07 · Validation',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Testing &amp; Live AWS Validation</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a] mt-2">Verified Against Live AWS — With Cost Explorer Candor</h2>
+                <p class="text-[#5a6b82] mt-1">We validated AWSense against live AWS accounts and telemetry workflows while remaining transparent about billing API realities.</p>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-6 aws-tint-card p-5 space-y-2.5">
+                  <div class="font-mono text-xs font-bold text-[#0d9488]">LIVE AWS VALIDATION</div>
+                  <h3 class="font-bold text-base text-[#0f294a]">What Worked Directly on AWS</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">Tested read-only resource discovery, security posture auditing, alert workflows, and interactive UI state transitions against live AWS environments and curated telemetry scenarios.</p>
+                </div>
+                <div class="lg:col-span-6 aws-card p-5 border-[#fcd34d] bg-[#fffbeb]/50 space-y-2.5">
+                  <div class="font-mono text-xs font-bold text-[#d97706]">COST EXPLORER HONESTY STORY</div>
+                  <h3 class="font-bold text-base text-[#0f294a]">Real Billing Nuances &amp; Reporting Delays</h3>
+                  <p class="text-sm text-[#5a6b82] leading-relaxed">AWS Cost Explorer does not provide instant sub-second meter ticks: billing data carries reporting lags, granularity limits, and per-request API charges. Rather than faking live real-time billing, AWSense pairs periodic Cost Explorer summaries with utilization-driven cost estimation and explicit data-freshness timestamps.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 28: Reliability, Edge Cases & Error Handling
+        {
+          section: '07 · Reliability',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Resilience &amp; Edge Cases</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a] mt-2">Graceful Degradation Under Partial Data</h2>
+                <p class="text-[#5a6b82] mt-1">Cloud APIs throttle, permissions can be scoped per account, and upstream queries may lag—AWSense isolates failures cleanly.</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#1d4ed8]">PARTIAL PERMISSIONS</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Scoped Feature Visibility</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Surfaces clear status banners when an AWS service lacks read permission rather than crashing the dashboard.</p>
+                </div>
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#d97706]">RATE LIMITS &amp; LAG</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Stale-Safe Fallbacks</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Retains last-known valid snapshots and displays timestamp context whenever upstream AWS queries delay.</p>
+                </div>
+                <div class="aws-card p-5">
+                  <div class="text-xs font-mono font-bold text-[#0d9488]">EMPTY &amp; FILTER STATES</div>
+                  <h3 class="font-bold text-[#0f294a] mt-1">Zero-Dead-End UI</h3>
+                  <p class="text-xs text-[#5a6b82] mt-1 leading-relaxed">Provides one-click filter resets and clear guidance when strict search criteria return zero matching resources.</p>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 29: Limitations & Future Work
+        {
+          section: '08 · Roadmap',
+          render: () => `
+            <div class="space-y-5">
+              <div>
+                <span class="pill-tag">Limitations &amp; Future Work</span>
+                <h2 class="text-3xl font-extrabold text-[#0f294a] mt-2">Current Scope &amp; Next Milestones</h2>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="aws-card p-5 space-y-2.5">
+                  <div class="font-mono text-xs font-bold text-[#d97706]">CURRENT LIMITATIONS</div>
+                  <h3 class="font-bold text-base text-[#0f294a]">Where Boundaries Exist Today</h3>
+                  <ul class="space-y-2 text-sm text-[#5a6b82]">
+                    <li>• Billing/Cost Explorer data reflects AWS reporting cadence rather than real-time streaming spend.</li>
+                    <li>• Remediation actions are intentionally human-in-the-loop rather than auto-mutating production state.</li>
+                    <li>• Large-scale AWS Organizations onboarding requires phased cross-account IAM role provisioning.</li>
+                  </ul>
+                </div>
+                <div class="aws-tint-card p-5 space-y-2.5">
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8]">FUTURE WORK</div>
+                  <h3 class="font-bold text-base text-[#0f294a]">Planned Enhancements</h3>
+                  <ul class="space-y-2 text-sm text-[#5a6b82]">
+                    <li>• Automated AWS Organizations multi-account discovery and consolidated posture rollups.</li>
+                    <li>• Bi-directional Slack, Microsoft Teams, and Jira integrations for incident triage workflows.</li>
+                    <li>• One-click Terraform &amp; IAM least-privilege policy patch generation with drift history.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          `
+        },
+
+        // SLIDE 30: Conclusion
+        {
+          section: '08 · Conclusion',
+          render: () => `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center py-2">
+              <div class="lg:col-span-7 space-y-5">
+                <span class="pill-tag">Conclusion</span>
+                <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-[#0f294a]">
+                  Clarity Across <span class="text-[#1d4ed8]">Cost, Security</span> &amp; Operations
+                </h2>
+                <p class="text-base text-[#5a6b82] leading-relaxed max-w-2xl">
+                  AWSense brings together multi-account governance, FinOps cost intelligence, automated security auditing, traffic visibility, and safe incident simulation in one cohesive interface—grounded in honest AWS telemetry behavior.
+                </p>
+                <div class="flex flex-wrap gap-2.5 pt-1 text-xs font-mono">
+                  <span class="px-3 py-1.5 rounded-lg bg-[#ecfdf5] border border-[#a7f3d0] text-[#0d9488] font-bold">✓ 30 Slides Complete</span>
+                  <span class="px-3 py-1.5 rounded-lg bg-[#eef4fa] border border-[#d5e3f2] text-[#0f294a] font-semibold">Supervisor: Eng. Ahmed Attia</span>
+                  <span class="px-3 py-1.5 rounded-lg bg-[#eef4fa] border border-[#d5e3f2] text-[#1d4ed8] font-semibold">DEPI · MCIT</span>
+                </div>
+              </div>
+              <div class="lg:col-span-5">
+                <div class="aws-tint-card p-6 space-y-4">
+                  <div class="font-mono text-xs font-bold text-[#1d4ed8]">KEY TAKEAWAYS</div>
+                  <div class="space-y-3 text-sm text-[#0f294a]">
+                    <div class="flex items-start gap-2.5"><span class="text-[#0d9488] font-extrabold">1.</span><span>Unify fragmented cloud signals into fast, filterable multi-account views.</span></div>
+                    <div class="flex items-start gap-2.5"><span class="text-[#0d9488] font-extrabold">2.</span><span>Prioritize high-impact security and FinOps fixes with AI-driven context.</span></div>
+                    <div class="flex items-start gap-2.5"><span class="text-[#0d9488] font-extrabold">3.</span><span>Respect real AWS API &amp; Cost Explorer cadences while rehearsing incidents safely.</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `
+        }
+      ];
+
+      /**
+       * Renders all 30 slide containers into the DOM.
+       */
+      function buildDeck() {
+        try {
+          const fragment = document.createDocumentFragment();
+          slidesData.forEach((item, index) => {
+            const slideNum = index + 1;
+            const el = document.createElement('section');
+            el.className = 'slide' + (slideNum === 1 ? ' active' : '');
+            el.id = `slide-${slideNum}`;
+            el.setAttribute('aria-label', `Slide ${slideNum} of ${TOTAL_SLIDES}: ${item.section}`);
+
+            const subheaderHtml = item.hideSubheader
+              ? ''
+              : `<div class="mb-3 flex items-center justify-between text-xs font-mono text-[#7c8da3]">
+                  <span>${item.section}</span>
+                  <span>SLIDE ${String(slideNum).padStart(2, '0')} / ${TOTAL_SLIDES}</span>
+                </div>`;
+
+            el.innerHTML = `${subheaderHtml}${item.render()}`;
+            fragment.appendChild(el);
+          });
+          slidesMount.innerHTML = '';
+          slidesMount.appendChild(fragment);
+          updateUI();
+        } catch (err) {
+          slidesMount.innerHTML = `<div class="aws-card p-6 text-[#dc2626] font-mono text-sm">Failed to render presentation: ${err.message}</div>`;
+        }
+      }
+
+      /**
+       * Updates active slide visibility, top progress bar, and bottom slide counter.
+       */
+      function updateUI() {
+        const allSlides = document.querySelectorAll('.slide');
+        allSlides.forEach((s, idx) => {
+          s.classList.toggle('active', idx + 1 === currentSlide);
+          if (idx + 1 === currentSlide) {
+            s.scrollTop = 0;
+          }
+        });
+
+        const pct = (currentSlide / TOTAL_SLIDES) * 100;
+        progressBarFill.style.width = `${pct}%`;
+        progressBarTrack.setAttribute('aria-valuenow', String(currentSlide));
+        slideCounter.textContent = `${currentSlide} / ${TOTAL_SLIDES}`;
+
+        btnPrev.disabled = currentSlide <= 1;
+        btnNext.disabled = currentSlide >= TOTAL_SLIDES;
+      }
+
+      function goToSlide(targetNum) {
+        const parsed = Number(targetNum);
+        if (Number.isInteger(parsed) && parsed >= 1 && parsed <= TOTAL_SLIDES) {
+          currentSlide = parsed;
+          updateUI();
+        }
+      }
+
+      function nextSlide() {
+        if (currentSlide < TOTAL_SLIDES) {
+          currentSlide += 1;
+          updateUI();
+        }
+      }
+
+      function prevSlide() {
+        if (currentSlide > 1) {
+          currentSlide -= 1;
+          updateUI();
+        }
+      }
+
+      // Button navigation listeners
+      btnPrev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        prevSlide();
+      });
+
+      btnNext.addEventListener('click', (e) => {
+        e.stopPropagation();
+        nextSlide();
+      });
+
+      // Click on slide stage to navigate (left 25% goes back, right 75% advances)
+      deckStage.addEventListener('click', (e) => {
+        if (e.target.closest('button, a, input, select, textarea')) return;
+        if (e.clientX < window.innerWidth * 0.25) {
+          prevSlide();
+        } else {
+          nextSlide();
+        }
+      });
+
+      // Keyboard navigation: Left / Right / Space / Home / End / Escape
+      document.addEventListener('keydown', (e) => {
+        if (!jumpModal.classList.contains('hidden')) {
+          if (e.key === 'Escape') {
+            jumpModal.classList.add('hidden');
+            jumpError.classList.add('hidden');
+          }
+          return;
+        }
+
+        if (e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          nextSlide();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          prevSlide();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goToSlide(1);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goToSlide(TOTAL_SLIDES);
+        }
+      });
+
+      // Touch swipe support for mobile/tablet
+      let touchStartX = 0;
+      deckStage.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+
+      deckStage.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || e.changedTouches.length === 0) return;
+        const deltaX = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(deltaX) > 48) {
+          if (deltaX < 0) nextSlide();
+          else prevSlide();
+        }
+      }, { passive: true });
+
+      // Jump modal controls
+      btnJump.addEventListener('click', (e) => {
+        e.stopPropagation();
+        jumpError.classList.add('hidden');
+        jumpInput.value = String(currentSlide);
+        jumpModal.classList.remove('hidden');
+        jumpInput.focus();
+      });
+
+      jumpClose.addEventListener('click', () => {
+        jumpModal.classList.add('hidden');
+        jumpError.classList.add('hidden');
+      });
+
+      jumpModal.addEventListener('click', () => {
+        jumpModal.classList.add('hidden');
+        jumpError.classList.add('hidden');
+      });
+
+      jumpForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = parseInt(jumpInput.value, 10);
+        if (Number.isInteger(val) && val >= 1 && val <= TOTAL_SLIDES) {
+          goToSlide(val);
+          jumpModal.classList.add('hidden');
+          jumpError.classList.add('hidden');
+        } else {
+          jumpError.classList.remove('hidden');
+        }
+      });
+
+      // Initialize presentation
+      buildDeck();
+    })();
+  </script>
+</body>
+</html>
