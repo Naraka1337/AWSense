@@ -191,9 +191,9 @@ export default function Resources() {
                         key={r.id}
                         className="border-b border-line/60 last:border-0 hover:bg-raised/40"
                       >
-                        <td className="px-5 py-3">
-                          <p className="font-medium">{r.name}</p>
-                          <p className="text-xs text-muted">{r.id}</p>
+                        <td className="max-w-[18rem] px-5 py-3">
+                          <p className="font-medium break-words">{r.name}</p>
+                          <p className="break-all text-xs text-muted" title={r.id}>{r.id}</p>
                         </td>
                         <td className="px-5 py-3">{r.type.toUpperCase()}</td>
                         <td className="px-5 py-3">{r.region}</td>

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from app.core.datetimes import UtcDateTime
 from app.services.auditor import summarize_traffic_impact
 from app.services.correlator import parse_timestamp
+from app.services.provider_cache import cached_cost_usage, cached_traffic_logs
 from app.services.telemetry_provider import get_telemetry_provider
 
 router = APIRouter(prefix="/api/v1", tags=["traffic"])
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/v1", tags=["traffic"])
 class TrafficTimelinePoint(BaseModel):
     """Hourly request volume, bot share, CPU, and egress datapoint."""
 
-    timestamp: datetime
+    timestamp: UtcDateTime
     total_requests: int = Field(ge=0)
     bot_requests: int = Field(ge=0)
     avg_cpu_pct: float = Field(ge=0.0, le=100.0)
@@ -69,7 +69,7 @@ class TrafficResponse(BaseModel):
 def get_traffic() -> TrafficResponse:
     """Return traffic rate timeline, suspicious endpoint patterns, bot flags, and cost impact."""
     provider = get_telemetry_provider()
-    logs = sorted(provider.get_traffic_logs(), key=lambda entry: entry["timestamp"])
+    logs = sorted(cached_traffic_logs(provider), key=lambda entry: entry["timestamp"])
     impact_summary = summarize_traffic_impact(logs)
 
     timeline = [
@@ -111,7 +111,7 @@ def get_traffic() -> TrafficResponse:
     )
     egress_deltas = [
         float(cost.get("delta_usd", 0.0))
-        for cost in provider.get_cost_usage(days=1)
+        for cost in cached_cost_usage(provider, days=1)
         if cost.get("is_anomalous") and cost.get("resource_id") == affected_resource
     ]
     daily_cost = round(

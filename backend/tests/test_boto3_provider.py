@@ -154,6 +154,7 @@ def test_get_resources_collects_ec2_ebs_rds_and_s3() -> None:
 
     assert by_id["i-0111222333"]["resource_type"] == "ec2"
     assert by_id["i-0111222333"]["monthly_cost_usd"] == 140.16
+    assert by_id["i-0111222333"]["backup_status"] == "missing"
     assert by_id["vol-0999888777"]["resource_type"] == "ebs"
     assert by_id["vol-0999888777"]["backup_status"] == "missing"
     assert by_id["vol-0999888777"]["metadata"]["attached"] is False
@@ -380,6 +381,68 @@ def test_get_cost_usage_groups_daily_by_service_and_detects_spike() -> None:
     with pytest.raises(ValueError):
         provider.get_cost_usage(days=0)
 
+    stubbers["ce"].assert_no_pending_responses()
+
+
+def test_get_cost_usage_window_excludes_current_day() -> None:
+    """The CE window must end at today (exclusive): through yesterday only.
+
+    Fixed clock is 2026-11-24 12:00 UTC, so days=3 must request
+    Start=2026-11-21, End=2026-11-24. Asking for the current, not yet
+    ingested day is what made real accounts raise DataUnavailableException.
+    """
+    provider, stubbers = _make_provider(("ce",))
+
+    stubbers["ce"].add_response(
+        "get_cost_and_usage",
+        {"ResultsByTime": []},
+        {
+            "TimePeriod": {"Start": "2026-11-21", "End": "2026-11-24"},
+            "Granularity": "DAILY",
+            "Metrics": ["UnblendedCost"],
+            "GroupBy": [{"Type": "DIMENSION", "Key": "SERVICE"}],
+        },
+    )
+
+    assert provider.get_cost_usage(days=3) == []
+    stubbers["ce"].assert_no_pending_responses()
+
+
+def test_get_cost_usage_retries_narrower_window_on_data_unavailable() -> None:
+    """DataUnavailableException on the wide window retries a narrower one."""
+    provider, stubbers = _make_provider(("ce",))
+
+    stubbers["ce"].add_client_error(
+        "get_cost_and_usage",
+        http_status_code=400,
+        service_error_code="DataUnavailableException",
+    )
+    stubbers["ce"].add_response(
+        "get_cost_and_usage",
+        {
+            "ResultsByTime": [
+                {
+                    "TimePeriod": {"Start": "2026-11-23", "End": "2026-11-24"},
+                    "Groups": [
+                        {
+                            "Keys": ["AmazonEC2"],
+                            "Metrics": {"UnblendedCost": {"Amount": "3.50", "Unit": "USD"}},
+                        }
+                    ],
+                }
+            ]
+        },
+        {
+            "TimePeriod": ANY,
+            "Granularity": "DAILY",
+            "Metrics": ["UnblendedCost"],
+            "GroupBy": [{"Type": "DIMENSION", "Key": "SERVICE"}],
+        },
+    )
+
+    records = provider.get_cost_usage(days=30)
+    assert len(records) == 1
+    assert records[0]["cost_usd"] == 3.5
     stubbers["ce"].assert_no_pending_responses()
 
 

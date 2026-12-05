@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.alerts import score_alerts
+from app.core.data_source import is_live_data_source
 from app.core.database import get_db
 from app.models.entities import (
     AlertSeverity,
@@ -21,6 +22,7 @@ from app.models.entities import (
     SecurityAlert,
     TelemetryMetric,
 )
+from app.services.provider_cache import cached_cost_usage
 from app.services.telemetry_provider import get_telemetry_provider
 
 router = APIRouter(prefix="/api/v1", tags=["overview"])
@@ -132,7 +134,7 @@ def _build_trend_series(db: Session) -> list[CostUsagePoint]:
     """Combine daily provider costs with DB telemetry metrics."""
 
     provider = get_telemetry_provider()
-    cost_rows = provider.get_cost_usage(days=30)
+    cost_rows = cached_cost_usage(provider, days=30)
 
     daily_cost: dict[str, float] = defaultdict(float)
 
@@ -175,7 +177,9 @@ def _build_trend_series(db: Session) -> list[CostUsagePoint]:
             )
         )
 
-    return trend or _SAMPLE_COST_USAGE_TREND
+    if trend or is_live_data_source():
+        return trend
+    return _SAMPLE_COST_USAGE_TREND
 
 
 @router.get("/overview", response_model=OverviewResponse)
@@ -266,7 +270,7 @@ def get_overview(
         2,
     )
 
-    if monthly_spend <= 0:
+    if monthly_spend <= 0 and not is_live_data_source():
         monthly_spend = _SAMPLE_MONTHLY_SPEND
 
     unprotected_resources = sum(

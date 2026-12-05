@@ -414,10 +414,18 @@ Note on backup status: the API and database use `outdated`; the frontend adapter
 
 ## 10. Known Gaps (found during verification)
 
-1. AWS collection requires configured read-only credentials and service access. Startup seeding now invokes `seed_database(session, provider=get_telemetry_provider())` in `main.py` (`mock` by default unless `DATA_SOURCE=aws`).
-2. The benchmark in §11 measures synthetic ML inference. The REST response-time targets in §2 still need endpoint-level measurements.
+1. AWS collection requires configured read-only credentials and service access. Startup seeding now invokes `seed_database(session, provider=get_telemetry_provider())` in `main.py` (`mock` by default unless `DATA_SOURCE=aws`). The collectors are verified only against `botocore` Stubber tests; the finalization pass (2026-12-04) could not re-verify them against a live account because no AWS credentials were configured in the verification environment. To connect a real account, follow `docs/awsense-a-to-z.md` §10 (read-only policy in `docs/aws-readonly-policy.json`, preflight in `backend/aws_preflight.py`).
+2. The benchmark in §11 measures synthetic ML inference on synthetic data only; the perfect scores there say nothing about accuracy on real account telemetry. The REST response-time targets in §2 still need endpoint-level measurements.
 3. `CORS_ORIGINS` in `main.py` defaults to `["*"]` for local development; configure a specific origin allowlist before production deployment.
 4. Python 3.11 or newer is required because the backend uses `enum.StrEnum`.
+5. **No API authentication:** there is no auth on any endpoint; alert status changes and recommendation actions are writable by anyone who can reach the backend. Demo/local use only.
+6. **Database limits:** SQLite is the default store. There are no Alembic migrations (schema comes from `Base.metadata.create_all()`; model changes require recreating the DB), and `psycopg2-binary` is not in `requirements.txt`, so PostgreSQL via `DATABASE_URL` needs that package added first.
+7. **No deployment or streaming:** no Docker image, no CI pipeline, no cloud deployment. Telemetry is loaded once at startup seeding; there is no EventBridge/SQS streaming or periodic refresh.
+8. **Hand-set risk weights:** the 5-factor weights (30/25/20/15/10) are chosen by hand, not calibrated against labeled incidents.
+9. **Single region:** the boto3 provider reads one `AWS_REGION`; multi-region accounts are only partially visible.
+10. **Inferred backup status:** EC2 backup status comes from the `Backup` tag, EBS from snapshot presence, RDS from retention period / latest restorable time — never from the AWS Backup API — so "protected" is an inference, not a guarantee.
+11. **Dependency range hazard:** `requirements.txt` allows `fastapi>=0.115.0,<1.0`; the newest in-range release observed (0.165.1) breaks all `TestClient` tests via a fastapi/opentelemetry `get_logger()` incompatibility. The suite is verified with fastapi 0.115.14.
+12. **Cost Explorer billing:** in live mode the overview/traffic endpoints call Cost Explorer, which bills per API request; an in-process ~5-minute TTL cache (`app/services/provider_cache.py`) limits this, but data can be up to ~5 minutes stale and the cache is per-process.
 
 ---
 
@@ -435,6 +443,23 @@ Historical baseline checked on a fresh clone at commit `e25615e` (Python 3.12.3,
 | ERD | compared with `backend/app/models/entities.py` | table names, columns, enums, FKs and ondelete rules match §6 |
 
 Test modules: `test_database`, `test_repository`, `test_correlator`, `test_ml_ai`, `test_api_routes`, `test_auditor_and_simulate`, `test_telemetry_provider`, `test_codebase_smoke`.
+
+### Finalization Verification (2026-12-04, branch `chore/finalize`)
+
+Re-measured from scratch on Linux (Python 3.12.3, Node 24.22.1, fastapi 0.115.14 — see §10 item 11 for why the fastapi version matters). These figures supersede the historical baseline above and the Day 5/6 run below wherever they overlap.
+
+| Check | Command | Result |
+| :--- | :--- | :--- |
+| Backend tests (pre-finalization baseline, commit `b1c3b90`) | `cd backend && pytest -q` | 73 passed |
+| Backend tests (after provided frontend/live-AWS patches) | `cd backend && pytest -q` | 81 passed |
+| Backend tests (final, after tasks B + C) | `cd backend && pytest -q` | 92 passed |
+| Frontend adapter tests (final) | `cd frontend && npm test` | 11 / 11 pass (also green under `TZ=UTC`, `TZ=Africa/Cairo`, `TZ=America/New_York`) |
+| Frontend install and build | `npm ci`, `npm run build` | succeeds (chunk-size warning only) |
+| Live simulation scores | `POST /api/v1/simulate` for the 3 scenarios against the running backend | `iam_breach` 68 (high), `bot_traffic` 51 (medium), `resource_waste` 54 (medium) |
+| ML benchmark | `python -m app.services.ml_eval` | precision/recall/F1 1.0, FPR 0.0, confusion `[[119, 0], [0, 25]]`, separation 0.625502, total inference 20.56 ms (synthetic data; single batch run) |
+| Real-AWS validation (task A) | — | **Not run:** no AWS credentials were configured in the verification environment, so no live account was contacted. Collectors remain Stubber-verified only (§10 item 1). |
+
+Test modules now also include `test_boto3_provider`, `test_ml_eval`, `test_live_mode`, `test_provider_cache`, and `test_datetime_serialization` (13 modules in total).
 
 
 ### Day 5/6 Explainer and ML Benchmark Verification
@@ -457,6 +482,6 @@ The targeted run passed **23 tests**, including deterministic fallback for mocke
 | Confusion matrix (actual normal/anomalous rows, predicted normal/anomalous columns) | `[[119, 0], [0, 25]]` |
 | Median anomaly score, normal / anomalous | 0.181227 / 0.806729 |
 | Score separation (anomalous median minus normal median) | 0.625502 |
-| Total inference latency (`inference_ms_total`) | 11.76 ms |
+| Total inference latency (`inference_ms_total`) | 20.56 ms |
 
-The latency is a single batch prediction measurement for this run. It excludes model fitting and API round-trip time. Classification results apply to the synthetic evaluation set.
+The latency figure above is from the single cited run of 2026-12-04 (finalization pass, see the Finalization Verification table in this section); earlier documents cited 11.76 ms and 34.29 ms from other runs — inference latency varies per run and machine, and 20.56 ms is the one consistent figure for this submission. It is a single batch prediction measurement, excludes model fitting and API round-trip time, and the classification results apply to the synthetic evaluation set only.

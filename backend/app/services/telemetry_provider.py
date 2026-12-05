@@ -12,6 +12,7 @@ from statistics import median
 from typing import Any
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 logger = logging.getLogger(__name__)
@@ -172,6 +173,18 @@ class Boto3TelemetryProvider(TelemetryProvider):
                 )
         return self._clients[service_name]
 
+    def get_account_id(self) -> str | None:
+        """Return the 12-digit AWS account ID these credentials belong to, or None on failure."""
+        try:
+            sts = self.get_session().client(
+                "sts",
+                config=Config(connect_timeout=5, read_timeout=10, retries={"max_attempts": 1}),
+            )
+            return str(sts.get_caller_identity()["Account"])
+        except (ClientError, BotoCoreError, KeyError) as exc:
+            logger.warning("STS caller identity lookup failed: %s", exc)
+            return None
+
     def _now(self) -> datetime:
         dt = self._clock()
         return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
@@ -196,7 +209,7 @@ class Boto3TelemetryProvider(TelemetryProvider):
                         backup_status = (
                             "protected"
                             if backup_tag in {"true", "yes", "enabled", "daily"}
-                            else "not_applicable"
+                            else "missing"
                         )
                         launch_time = inst.get("LaunchTime")
                         resources.append(
@@ -606,11 +619,16 @@ class Boto3TelemetryProvider(TelemetryProvider):
         if days < 1:
             raise ValueError("days must be at least 1")
 
-        end_day = self._now().date() + timedelta(days=1)
-        start_day = end_day - timedelta(days=days)
-        raw_rows: list[tuple[str, str, float]] = []
+        # Cost Explorer's End is exclusive and its daily data lags ~24h, so
+        # the window must end at today (covering through yesterday, the last
+        # fully ingested day). Ending it tomorrow — i.e. asking for today's
+        # incomplete day — makes GetCostAndUsage raise
+        # DataUnavailableException, especially on new accounts.
+        end_day = self._now().date()
 
-        try:
+        def _fetch(window_days: int) -> list[tuple[str, str, float]]:
+            start_day = end_day - timedelta(days=window_days)
+            rows: list[tuple[str, str, float]] = []
             ce = self.get_client("ce")
             next_token: str | None = None
             while True:
@@ -636,13 +654,36 @@ class Boto3TelemetryProvider(TelemetryProvider):
                             .get("UnblendedCost", {})
                             .get("Amount", "0")
                         )
-                        raw_rows.append((day_str, service, float(amount_str)))
+                        rows.append((day_str, service, float(amount_str)))
                 next_token = resp.get("NextPageToken")
                 if not next_token:
                     break
-        except (ClientError, BotoCoreError) as exc:
-            logger.warning("Cost Explorer collection failed: %s", exc)
-            return []
+            return rows
+
+        # If the requested window still reaches back before the account has
+        # any ingested cost data, CE raises DataUnavailableException; retry
+        # with progressively narrower windows before giving up.
+        raw_rows: list[tuple[str, str, float]] = []
+        attempts = list(dict.fromkeys(w for w in (days, 7, 1) if w <= days))
+        for attempt, window in enumerate(attempts):
+            try:
+                raw_rows = _fetch(window)
+                break
+            except ClientError as exc:
+                code = str(exc.response.get("Error", {}).get("Code", ""))
+                if code != "DataUnavailableException":
+                    logger.warning("Cost Explorer collection failed: %s", exc)
+                    return []
+                logger.warning(
+                    "Cost Explorer data unavailable for %d-day window; "
+                    "retrying narrower window",
+                    window,
+                )
+                if attempt == len(attempts) - 1:
+                    return []
+            except BotoCoreError as exc:
+                logger.warning("Cost Explorer collection failed: %s", exc)
+                return []
 
         costs_by_service: dict[str, list[float]] = {}
         for _, service, amount in raw_rows:

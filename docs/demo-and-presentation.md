@@ -12,8 +12,8 @@ A practical guide for presenting **AWSense** in a 5–7 minute academic or techn
 | `0:45 – 1:45` | **2. System Architecture** | 5-layer diagram (`TelemetryProvider` → SQLAlchemy DB → Analytics/ML/AI → FastAPI → React SPA) + Dual-Mode switches (`DATA_SOURCE=mock\|aws`, `VITE_USE_MOCK=true\|false`). | System Design & Modularity |
 | `1:45 – 3:00` | **3. Analytics, ML & Risk Engine** | `log1p` + `StandardScaler` + `IsolationForest` pipeline; 60-min temporal correlator (Resource → Principal → Region guard); 5-factor formula (`30% ML + 25% IAM + 20% Resource + 15% Cost + 10% Traffic`); OpenAI/Gemini + deterministic fallback. | Algorithms, ML & Engineering Depth |
 | `3:00 – 5:30` | **4. Live System Demo** | Walkthrough across Overview, Resources (`Backup Gaps Only` + CSV), Security (5-factor breakdown & status triage), Traffic, Recommendations (`Approve`/`Undo`), and `Simulate Incident` drawer. | Implementation & UX Quality |
-| `5:30 – 6:15` | **5. Verification & Benchmarks** | **73 / 73** backend pytest pass (incl. 7 `Stubber` AWS tests), **6 / 6** adapter tests, Vite build (`2,192` modules), synthetic ML benchmark (`1.0` precision/recall/F1, `+0.6255` score separation). | Testing, QA & Scientific Rigor |
-| `6:15 – 7:00` | **6. Scope Limits & Future Work** | Honest caveats (`Stubber` vs. real AWS sandbox, Alembic migrations, `CORS_ORIGINS`/auth) and next roadmap steps. | Critical Reflection |
+| `5:30 – 6:15` | **5. Verification & Benchmarks** | **92 / 92** backend pytest pass (incl. 7 `Stubber` AWS tests), **11 / 11** frontend adapter tests (green under UTC, Africa/Cairo and America/New_York timezones), Vite production build passes, synthetic ML benchmark (`1.0` precision/recall/F1, `+0.6255` score separation, `20.56 ms` total inference for the cited 2026-12-04 run). All figures re-measured 2026-12-04 on `chore/finalize`. | Testing, QA & Scientific Rigor |
+| `6:15 – 7:00` | **6. Scope Limits & Future Work** | State these plainly: **no API authentication** and **CORS defaults to `*`**; **SQLite by default**, no Alembic migrations, `psycopg2-binary` not in requirements; **no Docker, CI, or cloud deployment** (two local dev servers); **no EventBridge/SQS streaming** — data loads once at startup; **ML scores are on synthetic data** and the **risk weights (30/25/20/15/10) are hand-set**; the **AWS collectors are verified only against `botocore` Stubber tests** — live-account validation was not run in the finalization environment (no credentials configured there), so say exactly that if asked. | Critical Reflection |
 
 ---
 
@@ -34,7 +34,7 @@ npm.cmd run dev --prefix frontend -- --port 5173
 ```
 
 Open **`http://localhost:5173/`** in Chrome and confirm:
-- Top bar shows **`Live data`** pill and **`us-east-1 and ap-southeast-1`**.
+- Top bar shows the **`Live API · sample data`** pill (backend on `DATA_SOURCE=mock`) or **`Live AWS data`** (backend on `DATA_SOURCE=aws`), with the regions of the stored resources. With a real account it also shows the real account ID.
 - Open **`http://localhost:8000/docs`** in a second tab if evaluators want to inspect the OpenAPI Swagger schema.
 
 ---

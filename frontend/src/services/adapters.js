@@ -35,9 +35,20 @@ function normalizeSeverity(value, fallback = 'LOW') {
   return VALID_SEVERITIES.has(upper) ? upper : fallback
 }
 
+// The backend emits UTC datetimes, but many have no offset ("2026-11-21T03:02:00").
+// new Date() reads those as the viewer's LOCAL time, which shifts every displayed
+// time by the viewer's UTC offset. Treat offset-less datetimes as UTC explicitly.
+const DATETIME_NO_OFFSET = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
+function parseApiDate(value) {
+  if (value == null || value === '') return new Date(NaN)
+  if (value instanceof Date || typeof value === 'number') return new Date(value)
+  const raw = String(value).trim()
+  return new Date(DATETIME_NO_OFFSET.test(raw) ? `${raw.replace(' ', 'T')}Z` : raw)
+}
+
 function toIsoTimestamp(value) {
-  if (value == null || value === '') return '1970-01-01T00:00:00.000Z'
-  const parsed = new Date(value)
+  const parsed = parseApiDate(value)
   return Number.isNaN(parsed.getTime()) ? '1970-01-01T00:00:00.000Z' : parsed.toISOString()
 }
 
@@ -57,7 +68,7 @@ function formatLastBackup(value) {
   if (value == null || value === '') return null
   const raw = String(value).trim()
   if (!/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw
-  const parsed = new Date(raw)
+  const parsed = parseApiDate(raw)
   if (Number.isNaN(parsed.getTime())) return raw
   const day = parsed.toLocaleDateString('en-US', {
     month: 'short',
@@ -310,7 +321,7 @@ export function adaptTraffic(raw) {
     runningCost = round(runningCost + cost, 2)
 
     const ts = point?.timestamp
-    const parsedTs = ts != null ? new Date(ts) : null
+    const parsedTs = ts != null ? parseApiDate(ts) : null
     const time =
       parsedTs && !Number.isNaN(parsedTs.getTime())
         ? parsedTs.toISOString().slice(11, 16)
@@ -395,4 +406,57 @@ export function adaptRecommendationAction(raw) {
     result.message = String(raw.message)
   }
   return result
+}
+
+// GET /meta -> { data_source: 'mock'|'aws', account_id: string|null, regions: string[] }
+export function adaptMeta(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {}
+  return {
+    dataSource: r.data_source === 'aws' ? 'aws' : 'mock',
+    accountId: r.account_id ? String(r.account_id) : null,
+    regions: Array.isArray(r.regions) ? r.regions.map(String) : [],
+  }
+}
+
+const joinNatural = (items) =>
+  items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+
+// 123456789012 -> 1234-5678-9012 (the grouping the AWS console uses)
+export const formatAccountId = (id) =>
+  /^\d{12}$/.test(String(id)) ? String(id).replace(/(\d{4})(?=\d)/g, '$1-') : String(id)
+
+// Header wording. Never shows an account unless the backend reported a real one.
+export function describeSource(meta, { useMock = false, failed = false } = {}) {
+  const regions = meta?.regions?.length ? joinNatural(meta.regions) : 'no regions yet'
+  if (useMock) return { badge: 'Sample data', caption: `Sample account \u00b7 ${regions}` }
+  if (failed && !meta) return { badge: 'Live API', caption: 'Account info unavailable' }
+  if (!meta) return { badge: 'Live API', caption: 'Checking data source\u2026' }
+  if (meta.dataSource === 'aws') {
+    const account = meta.accountId ? `Account ${formatAccountId(meta.accountId)}` : 'Account unavailable'
+    return { badge: 'Live AWS data', caption: `${account} \u00b7 ${regions}` }
+  }
+  return { badge: 'Live API \u00b7 sample data', caption: `Sample account \u00b7 ${regions}` }
+}
+
+// Extract the human-readable message from a FastAPI error body.
+// FastAPI returns {"detail": "..."} for most errors and, for 422 validation
+// failures, {"detail": [{"loc": [...], "msg": "...", ...}]}. Returns null when
+// the body carries no usable detail so callers can fall back to a generic text.
+export function describeApiError(body) {
+  const detail = body?.detail
+  if (typeof detail === 'string' && detail.trim()) return detail
+  if (Array.isArray(detail) && detail.length > 0) {
+    const parts = detail
+      .map((entry) => {
+        if (typeof entry === 'string') return entry
+        const msg = entry?.msg || 'Invalid value'
+        const loc = Array.isArray(entry?.loc)
+          ? entry.loc.filter((p) => p !== 'body').join('.')
+          : ''
+        return loc ? `${loc}: ${msg}` : msg
+      })
+      .filter(Boolean)
+    if (parts.length > 0) return parts.join('; ')
+  }
+  return null
 }

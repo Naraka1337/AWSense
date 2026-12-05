@@ -2,11 +2,20 @@
   "description": "Live REST API Contract for AWSense (/api/v1)",
   "version": "1.0.0",
   "baseUrl": "http://localhost:8000",
+  "datetimeFormat": "All datetime fields (created_at, updated_at, last_backup_at, timestamp) are serialized as ISO-8601 UTC with a 'Z' suffix, e.g. 2026-11-21T02:50:00Z. Naive database values are treated as UTC.",
   "endpoints": {
     "GET /api/v1/health": {
       "description": "Service liveness check.",
       "response": {
         "status": "healthy"
+      }
+    },
+    "GET /api/v1/meta": {
+      "description": "Which data source is active, the AWS account ID of the credentials in use (live mode only; null for sample data) and the distinct regions of stored resources. Never invents an account: account_id is null unless the AWS STS lookup succeeded.",
+      "response": {
+        "data_source": "aws",
+        "account_id": "123456789012",
+        "regions": ["eu-west-1", "us-east-1"]
       }
     },
     "GET /api/v1/overview": {
